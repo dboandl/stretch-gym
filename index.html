@@ -1199,7 +1199,7 @@ const plural = (n, one, many) => `${n} ${n === 1 ? one : many}`;
 // Switching sync off starts a fresh copy of what's on the device; switching it back on throws the copy away.
 const SYNC_OFF_KEY = 'dg.syncOff';
 // Set by tools/app-veroeffentlichen.sh on every publish (same value as VERSION in sw.js).
-const APP_VERSION = '2026-11-29.1105';
+const APP_VERSION = '2026-11-29.1115';
 const TEST = new URLSearchParams(location.search).has('test') || (() => { try { return localStorage.getItem(SYNC_OFF_KEY) === '1'; } catch { return false; } })();
 const LSP = TEST ? 'dgtest.' : 'dg.';
 const LS = {
@@ -1796,7 +1796,7 @@ const VER = {
     if (force || el._html !== html) { el.innerHTML = html; el._html = html; }
   },
 };
-const raves = () => Object.keys(D.days).flatMap(k => (D.days[k].raves || []).map(r => ({ date: k, h: r.h, at: r.at })))
+const raves = () => Object.keys(D.days).flatMap(k => (D.days[k].raves || []).map(r => ({ date: k, h: r.h, at: r.at, loc: r.loc || '' })))
   .sort((a, b) => b.date.localeCompare(a.date) || String(b.at).localeCompare(String(a.at)));
 const hrs = v => num(v) + '\u00a0h';
 // The rave dialog: which day (a night out often ends after midnight) and how many hours.
@@ -1813,6 +1813,9 @@ const RV = {
         <button type="button" data-act="rave-dn" aria-label="Half an hour less">−</button>
         <input id="rv-h" type="number" inputmode="decimal" min="0.5" max="24" step="0.5" value="${LS.get('raveH', 4)}">
         <button type="button" data-act="rave-up" aria-label="Half an hour more">+</button></div>
+      <label class="fld" for="rv-loc"><span>Where? <span class="sub small" style="font-weight:400">(optional)</span></span>
+        <input id="rv-loc" type="text" maxlength="80" autocomplete="off" list="rv-locs" placeholder="Club, festival or city"></label>
+      <datalist id="rv-locs">${[...new Set(raves().map(r => r.loc).filter(Boolean))].map(x => `<option value="${h(x)}">`).join('')}</datalist>
       <button type="button" class="btn primary big" data-act="rave-save">Save rave</button>
     </form>`;
     $('#ravedlg').showModal();
@@ -1825,9 +1828,10 @@ const RV = {
     const k = $('#rv-date').value, v = Math.round(parseFloat($('#rv-h').value.replace(',', '.')) * 4) / 4;
     if (!/^\d{4}-\d{2}-\d{2}$/.test(k) || k > TODAY()) return toast('Pick a day up to today.');
     if (!(v >= 0.25 && v <= 24)) return toast('Hours must be between 0.5 and 24.');
-    const d = dayDoc(k); d.raves = [...(d.raves || []), { h: v, at: new Date().toISOString() }];
+    const loc = $('#rv-loc').value.trim().replace(/\s+/g, ' ').slice(0, 80);
+    const d = dayDoc(k); d.raves = [...(d.raves || []), { h: v, ...(loc ? { loc } : {}), at: new Date().toISOString() }];
     saveDay(k); LS.set('raveH', v); $('#ravedlg').close();
-    renderAll(); toast(`Rave logged: ${hrs(v)}${k === TODAY() ? '' : ', ' + fmtDate(k)}.`);
+    renderAll(); toast(`Rave logged: ${hrs(v)}${loc ? ' at ' + loc : ''}${k === TODAY() ? '' : ', ' + fmtDate(k)}.`);
   },
   del(k, at) {
     const d = D.days[k]; if (!d || !d.raves) return;
@@ -2583,7 +2587,7 @@ function renderGym() {
   // Recent workouts: sessions and raves together, newest day first.
   const recent = [...all.map(s => ({ date: s.date, s })), ...rv.map(r => ({ date: r.date, r }))].sort((a, b) => b.date.localeCompare(a.date)).slice(0, 6);
   const hist = recent.map(({ s, r }) => {
-    if (r) return `<details class="hist"><summary><span>${fmtDate(r.date)} · Rave</span><span>${hrs(r.h)} dancing</span></summary>
+    if (r) return `<details class="hist"><summary><span>${fmtDate(r.date)} · Rave${r.loc ? ' · ' + h(r.loc) : ''}</span><span>${hrs(r.h)} dancing</span></summary>
       <ul><li>Logged ${fmtDate(dkey(new Date(r.at)))}, ${hhmm(r.at)}</li></ul><button class="linkbtn" data-act="rave-del" data-day="${r.date}" data-at="${h(r.at)}">Delete this rave</button></details>`;
     const mins = s.endedAt ? Math.round((Date.parse(s.endedAt) - Date.parse(s.startedAt)) / 60000) : null;
     const by = {}; s.sets.forEach(x => (by[x.ex] = by[x.ex] || []).push(x));
