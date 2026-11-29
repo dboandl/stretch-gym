@@ -81,6 +81,29 @@ h2,h3{margin:0}
 .tl .b details[open] summary{list-style-type:disclosure-open}
 .tl .b details summary::after{display:none}
 .tl .b blockquote{margin:4px 0 0;padding:8px 10px;border-left:3px solid var(--line);background:var(--surface2);border-radius:0 8px 8px 0;white-space:pre-wrap;overflow-wrap:anywhere;font-size:14px}
+.rave-btn{margin:-4px 0 12px}
+/* Flexibility check */
+.ck-due{display:flex;gap:12px;align-items:center;border-color:var(--accent)}
+.ck-due > div{flex:1;min-width:0}
+.ck-due .btn{margin-top:8px}
+.ck-fig{background:var(--surface2);--fig-bg:var(--surface2);border-radius:12px;overflow:hidden}
+.ck-fig svg{display:block;width:100%;max-height:30vh}
+.ck-cam{position:relative;background:#000;border-radius:12px;overflow:hidden;aspect-ratio:3/4;max-height:58vh;margin:0 auto;width:100%}
+.ck-cam video,.ck-cam img{width:100%;height:100%;object-fit:contain;display:block}
+.ck-cam video.selfie{transform:scaleX(-1)}
+.ck-count{position:absolute;inset:0;display:grid;place-items:center;font:700 110px/1 var(--display);color:#fff;text-shadow:0 2px 14px rgba(0,0,0,.7);pointer-events:none}
+.ck-cam .icon-btn{position:absolute;right:10px;bottom:10px;background:rgba(0,0,0,.45);color:#fff;border-color:transparent}
+.ck-tip{background:var(--surface2);border-radius:10px;padding:10px 12px;font-size:14px}
+.ck-chk{display:flex;gap:10px;align-items:center;font-size:15px;min-height:44px}
+.ck-chk input{width:22px;height:22px}
+.ck-picks{display:flex;flex-direction:column;gap:6px}
+.ck-picks button{text-align:left}
+.ck-tbl{width:100%;border-collapse:collapse;font-size:14px}
+.ck-tbl th,.ck-tbl td{text-align:left;padding:7px 6px 7px 0;border-bottom:1px solid var(--line);vertical-align:top}
+.ck-tbl th{font-size:12px;color:var(--muted);text-transform:uppercase;letter-spacing:.05em}
+.ck-tbl td img{width:44px;height:44px;object-fit:cover;border-radius:6px;display:block}
+.ck-up{color:var(--accent);font-weight:700}
+.ck-dn{color:var(--danger,#c0392b);font-weight:700}
 .tl-h{margin:16px 0 2px;font-size:12px;color:var(--muted);text-transform:uppercase;letter-spacing:.07em}
 .sync{font-size:12px;color:var(--muted);display:inline-flex;align-items:center;gap:6px;white-space:nowrap;padding-bottom:4px}
 .sync::before{content:"";width:8px;height:8px;border-radius:50%;background:var(--muted)}
@@ -627,6 +650,7 @@ details.tv summary{cursor:pointer;color:var(--accent);font-weight:700;font-size:
 <dialog class="dlg pk" id="studiodlg" aria-labelledby="sto-title"></dialog>
 <dialog class="dlg" id="ravedlg" aria-labelledby="rv-title"></dialog>
 <dialog class="dlg pk" id="verdlg" aria-labelledby="ver-title"></dialog>
+<dialog class="dlg pk" id="ckdlg" aria-labelledby="ck-title"></dialog>
 
 <script src="fitinn.js"></script>
 <script src="sync.js"></script>
@@ -744,6 +768,8 @@ const P = {
   dbell: h => `<circle class="weight" cx="${f1(h[0])}" cy="${f1(h[1])}" r="6.5"/>`,
   dbup: h => `<rect class="weight" x="${f1(h[0] - 1)}" y="${f1(h[1] - 13)}" width="11" height="26" rx="4"/>`,
   bench: () => `<line class="prop thick" x1="164" y1="140" x2="226" y2="140"/><line class="prop" x1="168" y1="140" x2="168" y2="${FLOOR}"/><line class="prop" x1="222" y1="140" x2="222" y2="${FLOOR}"/>`,
+  // Distance to measure: a dashed line with end ticks (e.g. fingertips to the floor).
+  gap: (x, y1, y2) => `<line class="arc" x1="${f1(x)}" y1="${f1(y1)}" x2="${f1(x)}" y2="${f1(y2)}"/><line class="prop" x1="${f1(x - 5)}" y1="${f1(y1)}" x2="${f1(x + 5)}" y2="${f1(y1)}"/>`,
   // Loose band from where it is held down (foot) to the hand that holds the end.
   strap: (a, b) => `<line class="band" x1="${f1(a[0])}" y1="${f1(a[1])}" x2="${f1(b[0])}" y2="${f1(b[1])}"/><circle class="grip" cx="${f1(b[0])}" cy="${f1(b[1])}" r="4.5"/>`,
   // Ceiling pull-up bar seen from the front, hanging lower than `bar` so the head can reach it.
@@ -1064,6 +1090,57 @@ const EX = {
       { hip: [120, 172], t: [180, 180], n: 180, face: -90, aR: { a: 2, b: 0 }, aL: { a: 2, b: 0 }, lR: { a: -88, b: -88 }, lL: { a: -86, b: -86 }, depth: [0, -2] },
     ],
   },
+  // Flexibility check (weekly). Frame A = start, frame B = the measured end position.
+  foldtest: {
+    cycle: 6, props: () => P.floor(), over: sk => sk.handR[1] > 120 && sk.handR[1] < FLOOR - 4 ? P.gap(sk.handR[0] + 9, sk.handR[1], FLOOR) : '',
+    frames: [
+      { hip: [114, 96], t: [-90, -90], n: -90, aR: { a: 94, b: 92 }, aL: { a: 92, b: 90 }, lR: { a: 90, b: 90 }, lL: { a: 88, b: 90 } },
+      { hip: [106, 97], t: [22, 52], n: 84, aR: { a: 90, b: 90 }, aL: { a: 88, b: 88 }, lR: { a: 84, b: 90 }, lL: { a: 82, b: 90 } },
+    ],
+  },
+  squattest: {
+    cycle: 6, props: () => P.floor(),
+    frames: [
+      { hip: [118, 96], t: [-90, -90], n: -90, aR: { a: 4, b: 4 }, aL: { a: 6, b: 6 }, lR: { to: [121, 178], bend: -1 }, lL: { to: [124, 176], bend: -1 } },
+      { hip: [104, 150], t: [-64, -70], n: -74, aR: { a: -4, b: -4 }, aL: { a: -2, b: -2 }, lR: { to: [121, 178], bend: -1 }, lL: { to: [124, 176], bend: -1 } },
+    ],
+  },
+  walltest: {
+    cycle: 6, props: () => P.post(97) + P.floor(),
+    frames: [
+      { hip: [104, 98], t: [-91, -91], n: -91, aR: { a: 88, b: 88 }, aL: { a: 90, b: 90 }, lR: { a: 80, b: 90 }, lL: { a: 82, b: 90 } },
+      { hip: [104, 98], t: [-91, -91], n: -91, aR: { a: -104, b: -104 }, aL: { a: -102, b: -102 }, lR: { a: 80, b: 90 }, lL: { a: 82, b: 90 } },
+    ],
+  },
+  necktest: {
+    cycle: 6, side: 'R', props: () => P.floor(),
+    frames: [
+      { view: 'front', hip: [120, 96], t: [-90, -90], n: -90, aR: { a: 95, b: 92 }, aL: { a: 85, b: 88 }, lR: { a: 94, b: 90 }, lL: { a: 86, b: 90 } },
+      { view: 'front', hip: [120, 96], t: [-90, -90], n: -34, aR: { a: 95, b: 92 }, aL: { a: 85, b: 88 }, lR: { a: 94, b: 90 }, lL: { a: 86, b: 90 } },
+    ],
+  },
+  // New stretches (offered as "New to try").
+  wallangel: {
+    cycle: 5, props: () => P.floor(),
+    frames: [
+      { view: 'front', hip: [120, 96], t: [-90, -90], n: -90, aR: { a: -182, b: -90 }, aL: { a: 2, b: -90 }, lR: { a: 94, b: 90 }, lL: { a: 86, b: 90 } },
+      { view: 'front', hip: [120, 96], t: [-90, -90], n: -90, aR: { a: -128, b: -116 }, aL: { a: -52, b: -64 }, lR: { a: 94, b: 90 }, lL: { a: 86, b: 90 } },
+    ],
+  },
+  ragdoll: {
+    cycle: 6, props: () => P.floor(),
+    frames: [
+      { hip: [104, 99], t: [34, 66], n: 92, aR: { a: 84, b: 4 }, aL: { a: 82, b: 2 }, lR: { a: 82, b: 92, kb: 1 }, lL: { a: 80, b: 92 } },
+      { hip: [104, 99], t: [40, 76], n: 96, aR: { a: 96, b: 6 }, aL: { a: 94, b: 4 }, lR: { a: 82, b: 92 }, lL: { a: 80, b: 92 } },
+    ],
+  },
+  squathold: {
+    cycle: 6, props: () => P.floor(),
+    frames: [
+      { hip: [104, 150], t: [-64, -70], n: -74, aR: { to: ['kneeR', 'ankleR', 0.15], dx: [-4, 0], bend: -1 }, aL: { to: ['kneeL', 'ankleL', 0.15], dx: [-4, 0], bend: -1 }, lR: { to: [121, 178], bend: -1 }, lL: { to: [124, 176], bend: -1 } },
+      { hip: [102, 155], t: [-70, -76], n: -78, aR: { to: ['kneeR', 'ankleR', 0.15], dx: [-4, 0], bend: -1 }, aL: { to: ['kneeL', 'ankleL', 0.15], dx: [-4, 0], bend: -1 }, lR: { to: [121, 178], bend: -1 }, lL: { to: [124, 176], bend: -1 } },
+    ],
+  },
   htri: {
     // Seen from behind: the back foot holds one end, both hands the other behind the head.
     cycle: 3, props: () => P.floor(), over: sk => P.strap([sk.ankleL[0], FLOOR - 2], [(sk.handR[0] + sk.handL[0]) / 2, (sk.handR[1] + sk.handL[1]) / 2]),
@@ -1122,7 +1199,7 @@ const plural = (n, one, many) => `${n} ${n === 1 ? one : many}`;
 // Switching sync off starts a fresh copy of what's on the device; switching it back on throws the copy away.
 const SYNC_OFF_KEY = 'dg.syncOff';
 // Set by tools/app-veroeffentlichen.sh on every publish (same value as VERSION in sw.js).
-const APP_VERSION = '2026-11-29.1049';
+const APP_VERSION = '2026-11-29.1105';
 const TEST = new URLSearchParams(location.search).has('test') || (() => { try { return localStorage.getItem(SYNC_OFF_KEY) === '1'; } catch { return false; } })();
 const LSP = TEST ? 'dgtest.' : 'dg.';
 const LS = {
@@ -1184,6 +1261,10 @@ const STR = {
   quadwand: { name: 'Standing quad stretch', cue: 'Hold on to a wall. Heel to your glutes, knee points down, hips slightly forward.', q: 'standing quad stretch', sides: { L: 'Left leg', R: 'Right leg' } },
   lattuer: { name: 'Lat stretch at a door frame', cue: 'Hold the door frame with both hands, push your hips back, head between your arms.', q: 'lat stretch door frame', fig: 'latpfosten' },
   kinn: { name: 'Chin tuck', cue: 'Slide your head straight back (double chin), hold 2 seconds, release. Keep looking straight ahead.', q: 'chin tuck exercise' },
+  // New to try (offered after the flexibility check). Aimed at the tight spots: shoulders overhead, hamstrings, hips.
+  wallangel: { name: 'Wall angels', cue: 'Back, head and bottom against a wall, arms in a goal-post shape. Slide your arms up and down the wall slowly, lower back stays flat.', q: 'wall angels exercise' },
+  ragdoll: { name: 'Ragdoll', cue: 'Feet hip-width, knees soft. Hang forward, hold your opposite elbows and let your head and arms hang heavy. Sway gently.', q: 'ragdoll forward fold stretch' },
+  squathold: { name: 'Deep squat hold', cue: 'Feet a little wider than your hips, sit deep between your heels. Elbows push your knees out, chest up. Heels stay down; hold a door frame if needed.', q: 'deep squat hold mobility' },
 };
 // sides: [left, right] in seconds, left first.
 const SEQ = {
@@ -1200,6 +1281,9 @@ const SEQ = {
   ] },
   cooloff: { title: 'Cool-down', sub: 'After the gym', steps: [
     { ex: 'quadbosu', sides: [25, 25] }, { ex: 'latpfosten', dur: 40 }, { ex: 'brustoeffner', dur: 30 }, { ex: 'hueftbeuger', sides: [20, 20] },
+  ] },
+  neu: { title: 'New to try', sub: 'Wall angels, ragdoll, deep squat', steps: [
+    { ex: 'wallangel', dur: 40, reps: 8 }, { ex: 'ragdoll', dur: 45 }, { ex: 'squathold', dur: 45 }, { ex: 'ragdoll', dur: 30 },
   ] },
   schreibtisch: { title: 'Desk break', sub: '2× per workday', steps: [
     { ex: 'bwsstuhl', dur: 30, reps: 5 }, { ex: 'nacken', sides: [20, 30] }, { ex: 'kinn', dur: 24, reps: 8 }, { ex: 'brustoeffner', dur: 20 },
@@ -1430,7 +1514,7 @@ const GRID = {
 };
 
 // ---------- Storage: on the phone first, then copied to GitHub (sync.js) ----------
-const COLLS = ['days', 'sessions', 'machines', 'settings', 'prompts', 'changes'];
+const COLLS = ['days', 'sessions', 'machines', 'settings', 'prompts', 'changes', 'checks'];
 const Store = {
   list(coll) {
     return LS.get('idx.' + coll, []).map(id => { const v = LS.get('doc.' + coll + '/' + id, null); return v && { ...v, id }; }).filter(Boolean);
@@ -1461,6 +1545,7 @@ function applyDoc(path, doc) {
   else if (coll === 'settings') { if (doc) D.settings[id] = doc; else delete D.settings[id]; }
   else if (coll === 'prompts') { if (doc) D.prompts[id] = doc; else delete D.prompts[id]; }
   else if (coll === 'changes') { if (doc) D.changes[id] = doc; else delete D.changes[id]; }
+  else if (coll === 'checks') { if (doc) D.checks[id] = doc; else delete D.checks[id]; }
   else if (coll === 'sessions') {
     D.sessions = D.sessions.filter(x => x.id !== id);
     if (doc && Array.isArray(doc.sets)) upsertSession({ ...doc, id });
@@ -1479,6 +1564,7 @@ const Sync = createSync({
 // Kept in the private repo as images/<machine id>.jpg (or <id>-1.jpg, <id>-2.jpg …), downloaded
 // during sync and stored on the phone (Cache Storage), so they show offline too.
 const PHOTO_RE = /^images\/([a-z0-9]+)(?:-\d+)?\.jpe?g$/i;
+const CHECK_PHOTO_RE = /^checks\/\d{4}-\d{2}-\d{2}-[a-z]+\.jpe?g$/i;
 const PHOTO_CACHE = TEST ? 'photos-test' : 'photos'; // test mode adds to its own cache and only reads the real one
 const Photos = {
   urls: {}, busy: false,
@@ -1525,6 +1611,7 @@ const Photos = {
       }
       for (const p of Object.keys(have)) {
         if (p in want || have[p] === 'local') continue; // 'local': taken on this phone, not uploaded yet
+        if (CHECK_PHOTO_RE.test(p) && p.slice(7, 17) >= dkey(addDays(parseKey(TODAY()), -120))) continue; // own check photos: kept 4 months to compare
         await c.delete(this.key(p)); delete have[p];
         if (this.urls[p]) { URL.revokeObjectURL(this.urls[p]); delete this.urls[p]; }
         changed = true;
@@ -1544,6 +1631,15 @@ const Photos = {
     have[p] = 'local'; LS.set('photos.have', have);
     this.urls[p] = URL.createObjectURL(blob);
     Sync.mark(p); this.refresh();
+  },
+  // Flexibility-check photo: checks/<date>-<test>.jpg. A retake replaces the one not uploaded yet.
+  async putCheck(p, blob) {
+    try { await (await caches.open(PHOTO_CACHE)).put(this.key(p), new Response(blob, { headers: { 'Content-Type': 'image/jpeg' } })); }
+    catch (e) { console.warn('photos', e); toast('Could not keep the photo on this phone.'); return false; }
+    const have = LS.get('photos.have', {}); have[p] = 'local'; LS.set('photos.have', have);
+    if (this.urls[p]) URL.revokeObjectURL(this.urls[p]);
+    this.urls[p] = URL.createObjectURL(blob);
+    Sync.mark(p); return true;
   },
   async file(p) {
     try { const r = await (await caches.open(PHOTO_CACHE)).match(this.key(p)); return r ? new Uint8Array(await r.arrayBuffer()) : null; }
@@ -1605,7 +1701,7 @@ const PV = {
 window.addEventListener('popstate', () => { if (!$('#pv').hidden) PV.hide(); });
 
 // In-memory data
-const D = { sessions: [], machines: {}, days: {}, settings: {}, prompts: {}, changes: {} };
+const D = { sessions: [], machines: {}, days: {}, settings: {}, prompts: {}, changes: {}, checks: {} };
 function loadAll() {
   const ses = Store.list('sessions'), mac = Store.list('machines'), days = Store.list('days');
   D.sessions = ses.filter(s => Array.isArray(s.sets)).sort((a, b) => String(b.startedAt).localeCompare(String(a.startedAt)));
@@ -1614,6 +1710,7 @@ function loadAll() {
   D.settings = Object.fromEntries(Store.list('settings').map(({ id, ...x }) => [id, x]));
   D.prompts = Object.fromEntries(Store.list('prompts').map(({ id, ...x }) => [id, x]));
   D.changes = Object.fromEntries(Store.list('changes').map(({ id, ...x }) => [id, x]));
+  D.checks = Object.fromEntries(Store.list('checks').map(({ id, ...x }) => [id, x]));
   D.days = Object.fromEntries(days.map(d => [d.id, { date: d.id, pullups: [], stretch: [], walk: false, ...d }]));
 }
 function dayDoc(k = TODAY()) { return D.days[k] || (D.days[k] = { date: k, pullups: [], stretch: [], walk: false }); }
@@ -1737,6 +1834,237 @@ const RV = {
     d.raves = d.raves.filter(r => r.at !== at); if (!d.raves.length) delete d.raves;
     saveDay(k); renderAll(); toast('Rave deleted.');
   },
+};
+// ---------- Flexibility check (weekly) ----------
+// One document per check day: checks/<date>.json = { date, at, results: { <test>: { v?, pick?, flag?, photo?, note?, at } } }.
+// v is in cm; for every test smaller is better (minus = past the floor / fingers overlap).
+// Photos go to checks/<date>-<test>.jpg in the private data repo. Claude reads both when working on the app
+// and adjusts the stretches to the progress.
+const CHECKS = [
+  { id: 'fold', name: 'Forward fold', short: 'Forward fold', fig: 'foldtest', unit: 'cm',
+    how: 'Stand with straight knees, feet together. Breathe out and let your hands hang toward the floor. Hold the lowest point.',
+    measure: 'Fingertips to the floor in cm. Past the floor? Use − for a minus number.',
+    cam: 'Phone on the floor or a chair about 2 m to your side, your whole body in the picture.' },
+  { id: 'squat', name: 'Deep squat', short: 'Deep squat', fig: 'squattest', picks: ['Deep, heels down', 'Deep, heels lift', 'Not deep'],
+    how: 'Feet hip-width, arms forward. Sit as deep as you can, chest up. Hold 3 seconds.',
+    cam: 'Phone about 2 m to your side, your whole body in the picture.' },
+  { id: 'wall', name: 'Shoulder wall test', short: 'Wall test', fig: 'walltest', unit: 'cm', flag: 'Lower back lifted off the wall', flagShort: 'back lifted',
+    how: 'Heels a foot from the wall; bottom, back and head against it. Raise your straight arms overhead and try to touch the wall with your thumbs without arching.',
+    measure: 'Thumbs to the wall in cm. 0 = touching.',
+    cam: 'Phone about 2 m to your side, at hip height.' },
+  { id: 'backL', name: 'Hands behind back, left on top', short: 'Hands, left on top', fig: 'haende', mirror: false, view: 'back', unit: 'cm',
+    how: 'Left hand over the shoulder from above, right hand from below. Walk the fingers toward each other.',
+    measure: 'Gap between the fingertips in cm. Overlapping? Use − for a minus number.',
+    cam: 'Phone behind you at shoulder height, about 1.5 m away.' },
+  { id: 'backR', name: 'Hands behind back, right on top', short: 'Hands, right on top', fig: 'haende', mirror: true, view: 'back', unit: 'cm',
+    how: 'Right hand over the shoulder from above, left hand from below. Walk the fingers toward each other.',
+    measure: 'Gap between the fingertips in cm. Overlapping? Use − for a minus number.',
+    cam: 'Phone behind you at shoulder height, about 1.5 m away.' },
+  { id: 'neckL', name: 'Neck, head to the left', short: 'Neck to the left', fig: 'necktest', mirror: false, unit: 'cm',
+    how: 'Stand tall, shoulders down. Tilt your left ear toward your left shoulder without lifting the shoulder or turning the head.',
+    measure: 'Ear to shoulder in cm. Not sure? Leave it empty; the photo is enough.',
+    cam: 'Phone in front of you at face height, about 1.5 m away.' },
+  { id: 'neckR', name: 'Neck, head to the right', short: 'Neck to the right', fig: 'necktest', mirror: true, unit: 'cm',
+    how: 'Stand tall, shoulders down. Tilt your right ear toward your right shoulder without lifting the shoulder or turning the head.',
+    measure: 'Ear to shoulder in cm. Not sure? Leave it empty; the photo is enough.',
+    cam: 'Phone in front of you at face height, about 1.5 m away.' },
+];
+const CK_BY = Object.fromEntries(CHECKS.map(c => [c.id, c]));
+const ckDays = () => Object.keys(D.checks).filter(k => D.checks[k] && D.checks[k].results && Object.keys(D.checks[k].results).length).sort();
+const ckLast = () => ckDays().pop() || null;
+// Weekly: due 7 days after the last check. "Later" hides the reminder until next Monday.
+const ckDue = () => { const l = ckLast(); return !l || l <= dkey(addDays(parseKey(TODAY()), -7)); };
+const ckSnoozed = () => LS.get('ckSnooze', '') === weekKeys()[0];
+// Result for one test on the last check day before `before` (or the first one ever with first = true).
+function ckPrev(id, before, first) {
+  const ks = ckDays().filter(k => k < before && D.checks[k].results[id]);
+  const k = first ? ks[0] : ks.pop();
+  return k ? { k, r: D.checks[k].results[id] } : null;
+}
+function ckFmt(c, r) {
+  if (!r) return '–';
+  const out = [];
+  if (c.picks) { if (r.pick) out.push(h(r.pick)); }
+  else if (r.v != null) out.push(`${r.v < 0 ? '−' + num(-r.v) : num(r.v)} cm`);
+  if (r.flag) out.push(h(c.flagShort || c.flag.toLowerCase()));
+  if (r.note) out.push(`<span class="sub">${h(r.note)}</span>`);
+  if (!out.length) out.push(r.photo ? 'photo' : '–');
+  return out.join(', ');
+}
+// Smaller is better; picks are ordered best first.
+function ckTrend(c, r, p) {
+  if (!r || !p) return '';
+  const a = c.picks ? c.picks.indexOf(r.pick) : r.v, b = c.picks ? c.picks.indexOf(p.pick) : p.v;
+  if (a == null || b == null || a < 0 || b < 0 || a === b) return '';
+  return a < b ? ' <span class="ck-up" aria-label="better">▲</span>' : ' <span class="ck-dn" aria-label="worse">▼</span>';
+}
+const CK = {
+  k: null, i: 0, stage: 'intro', stream: null, facing: LS.get('ckCam', 'environment'), tm: 0, raf: 0, shot: null, draft: null,
+  open(stage) {
+    this.k = TODAY();
+    const res = (D.checks[this.k] || {}).results || {};
+    this.i = Math.max(0, CHECKS.findIndex(c => !res[c.id]));
+    this.stage = stage || (CHECKS.every(c => res[c.id]) ? 'done' : 'intro');
+    this.shot = null; this.draft = null;
+    this.draw();
+    const dlg = $('#ckdlg'); if (!dlg.open) dlg.showModal();
+  },
+  get c() { return CHECKS[this.i]; },
+  doc() { return D.checks[this.k] || (D.checks[this.k] = { date: this.k, at: new Date().toISOString(), results: {} }); },
+  draw() {
+    cancelAnimationFrame(this.raf);
+    const c = this.c, n = CHECKS.length, head = t => `<div class="row between"><h2 class="h3" id="ck-title">${t}</h2><button type="button" class="icon-btn" data-act="ck-close" aria-label="Close">${ICON.close}</button></div>`;
+    let html;
+    if (this.stage === 'done') html = this.summary(head);
+    else if (this.stage === 'intro') {
+      const p = ckPrev(c.id, this.k);
+      html = `${head('Flexibility check')}
+        <div class="eyebrow">Test ${this.i + 1} of ${n}${c.view === 'back' ? ' · seen from behind' : ''}</div>
+        <h3 class="h2" style="margin:0">${c.name}</h3>
+        <div class="ck-fig" data-fig="${c.fig}" data-mirror="${c.mirror ? 1 : ''}">${figSVG(c.fig, 0, c.mirror)}</div>
+        <p>${c.how}</p>
+        <div class="ck-tip">${ICON.camera.replace('<svg', '<svg style="width:18px;height:18px;vertical-align:-4px"')} ${c.cam} Then tap the button: you have 10 seconds to get into position.</div>
+        ${p ? `<p class="sub small">Last time (${fmtDate(p.k)}): ${ckFmt(c, p.r)}</p>` : ''}
+        <button type="button" class="btn primary big" data-act="ck-cam">${ICON.camera} Photo in 10 s</button>
+        <div class="row between"><button type="button" class="linkbtn" data-act="ck-nophoto">No photo, just enter it</button><button type="button" class="linkbtn" data-act="ck-skip">Skip this test</button></div>`;
+    } else if (this.stage === 'cam') {
+      html = `${head(c.name)}
+        <div class="ck-cam"><video id="ck-video" playsinline muted class="${this.facing === 'user' ? 'selfie' : ''}"></video><div class="ck-count" id="ck-count" aria-live="polite"></div>
+          <button type="button" class="icon-btn" data-act="ck-flip" aria-label="Switch camera">⟲</button></div>
+        <p class="sub small" id="ck-msg">Starting the camera…</p>
+        <label class="btn" style="display:none" id="ck-file">${ICON.camera} Open the camera app<input type="file" accept="image/*" capture="environment" id="ck-in" hidden></label>
+        <button type="button" class="btn" data-act="ck-back">Cancel</button>`;
+    } else {
+      const r = this.draft || {};
+      html = `${head(c.name)}
+        ${this.shot ? `<div class="ck-cam"><img src="${this.shot.url}" alt="Your photo: ${h(c.name)}"></div>
+          <button type="button" class="btn" data-act="ck-cam">Retake</button>` : ''}
+        ${c.picks ? `<div class="fld"><span id="ck-pick-l">How deep?</span><div class="ck-picks" role="group" aria-labelledby="ck-pick-l">${c.picks.map(x => `<button type="button" class="btn" data-act="ck-pick" data-v="${h(x)}" aria-pressed="${r.pick === x}">${h(x)}</button>`).join('')}</div></div>`
+          : `<p class="sub small">${c.measure}</p>
+          <div class="stepper"><label for="ck-v">cm</label>
+            <button type="button" data-act="ck-dn" aria-label="1 cm less">−</button>
+            <input id="ck-v" type="number" inputmode="decimal" step="0.5" value="${r.v ?? ''}" placeholder="–">
+            <button type="button" data-act="ck-up" aria-label="1 cm more">+</button></div>`}
+        ${c.flag ? `<label class="ck-chk"><input type="checkbox" id="ck-flag" ${r.flag ? 'checked' : ''}> ${c.flag}</label>` : ''}
+        <button type="button" class="btn primary big" data-act="ck-save">${this.i + 1 < n ? 'Save, next test' : 'Save, see results'}</button>`;
+    }
+    $('#ckdlg').innerHTML = `<div class="dlg-in">${html}</div>`;
+    if (this.stage === 'intro') this.anim();
+    if (this.stage === 'res') this.mark();
+  },
+  anim() {
+    const el = $('#ckdlg .ck-fig'); if (!el) return;
+    const cyc = (FIG.EX[el.dataset.fig].cycle || 5) * 1000, mir = !!el.dataset.mirror;
+    const frame = () => {
+      if (!$('#ckdlg').open || this.stage !== 'intro') return;
+      el.firstElementChild.innerHTML = FIG.figureAt(el.dataset.fig, 0.5 - 0.5 * Math.cos(2 * Math.PI * performance.now() / cyc), mir);
+      this.raf = requestAnimationFrame(frame);
+    };
+    this.raf = requestAnimationFrame(frame);
+  },
+  mark() { document.querySelectorAll('#ckdlg [data-act="ck-pick"]').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.v === (this.draft || {}).pick))); },
+  // Live camera with a 10 s countdown; the phone's camera app is the fallback (no timer there).
+  async cam() {
+    this.stage = 'cam'; this.draw(); wakeOn(); audio();
+    try {
+      if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) throw new Error('no camera api');
+      this.stream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: this.facing, width: { ideal: 1920 }, height: { ideal: 1920 } }, audio: false });
+    } catch (e) {
+      console.warn('camera', e); this.stream = null;
+      if (this.stage !== 'cam') return;
+      $('#ck-msg').textContent = 'The camera is not available here (or permission was denied). Take the photo with the camera app instead:';
+      $('#ck-file').style.display = ''; $('#ckdlg .ck-cam').style.display = 'none'; return;
+    }
+    if (this.stage !== 'cam') return this.stop();
+    const v = $('#ck-video'); v.srcObject = this.stream;
+    try { await v.play(); } catch {}
+    $('#ck-msg').textContent = 'Get into position. The photo is taken at 0.';
+    let left = 10; $('#ck-count').textContent = left;
+    speak('Get into position. Photo in 10 seconds.');
+    clearInterval(this.tm);
+    this.tm = setInterval(() => {
+      left--;
+      const el = $('#ck-count'); if (!el || this.stage !== 'cam') return clearInterval(this.tm);
+      if (left <= 0) { clearInterval(this.tm); el.textContent = ''; beep(1320, 260); return this.snap(); }
+      el.textContent = left; if (left <= 3) beep(880, 120);
+      if (left === 4) speak('Hold still.');
+    }, 1000);
+  },
+  async snap() {
+    const v = $('#ck-video'); if (!v || !v.videoWidth) return;
+    const c = document.createElement('canvas'); c.width = v.videoWidth; c.height = v.videoHeight;
+    c.getContext('2d').drawImage(v, 0, 0);
+    this.stop();
+    const { blob } = await shrink(c);
+    this.setShot(blob); speak('Got it.');
+  },
+  async fromFile(file) {
+    if (!file) return;
+    let img; try { img = await createImageBitmap(file); } catch { return toast('Could not open this photo. Please try again.'); }
+    const { blob } = await shrink(img); try { img.close(); } catch {}
+    this.setShot(blob);
+  },
+  setShot(blob) {
+    if (this.shot) URL.revokeObjectURL(this.shot.url);
+    this.shot = { blob, url: URL.createObjectURL(blob) };
+    this.stage = 'res'; this.draw();
+  },
+  stop() {
+    clearInterval(this.tm); this.tm = 0;
+    if (this.stream) { for (const t of this.stream.getTracks()) t.stop(); this.stream = null; }
+    wakeOff();
+  },
+  flip() { this.facing = this.facing === 'user' ? 'environment' : 'user'; LS.set('ckCam', this.facing); this.stop(); this.cam(); },
+  back() { this.stop(); this.stage = this.shot ? 'res' : 'intro'; this.draw(); },
+  noPhoto() { this.shot = null; this.stage = 'res'; this.draw(); },
+  pick(v) { this.draft = { ...(this.draft || {}), pick: v }; this.mark(); },
+  step(d) {
+    const el = $('#ck-v'), v = parseFloat(String(el.value).replace(',', '.'));
+    const base = isNaN(v) ? ((ckPrev(this.c.id, this.k) || {}).r || {}).v ?? 0 : v;
+    el.value = Math.max(-60, Math.min(80, Math.round((base + d) * 2) / 2));
+  },
+  async save() {
+    const c = this.c, r = { at: new Date().toISOString() };
+    if (c.picks) { if ((this.draft || {}).pick) r.pick = this.draft.pick; }
+    else { const v = parseFloat(String($('#ck-v').value).replace(',', '.')); if (!isNaN(v)) { if (v < -60 || v > 80) return toast('That number looks off: between −60 and 80 cm.'); r.v = Math.round(v * 2) / 2; } }
+    if (c.flag && $('#ck-flag').checked) r.flag = true;
+    if (this.shot) {
+      const p = `checks/${this.k}-${c.id}.jpg`;
+      if (await Photos.putCheck(p, this.shot.blob)) r.photo = p;
+    }
+    if (r.v == null && !r.pick && !r.photo && !r.flag) return toast(c.picks ? 'Pick one, or skip this test.' : 'Enter a number or take a photo, or skip this test.');
+    const doc = this.doc(); doc.results[c.id] = r;
+    Store.put('checks/' + this.k, doc);
+    this.next();
+  },
+  next() {
+    if (this.shot) { URL.revokeObjectURL(this.shot.url); this.shot = null; }
+    this.draft = null;
+    const res = this.doc().results;
+    const j = CHECKS.findIndex((c, x) => x > this.i && !res[c.id]);
+    if (j >= 0) { this.i = j; this.stage = 'intro'; }
+    else { this.stage = 'done'; if (Object.keys(res).length) LS.set('ckSnooze', null); }
+    this.draw(); renderDehnen();
+  },
+  summary(head) {
+    const k = ckDays().includes(this.k) ? this.k : ckLast();
+    if (!k) return `${head('Flexibility check')}<p>No check yet.</p><button type="button" class="btn primary big" data-act="ck-restart">Start the check</button>`;
+    const res = D.checks[k].results, missing = CHECKS.filter(c => !res[c.id]);
+    const rows = CHECKS.map(c => {
+      const r = res[c.id], p = ckPrev(c.id, k), f = ckPrev(c.id, k, true), url = r && r.photo && Photos.urls[r.photo];
+      return `<tr><td>${url ? `<img src="${url}" alt="">` : ''}</td><th scope="row" style="text-transform:none;letter-spacing:0;font-size:14px;color:var(--ink)">${c.short}</th>
+        <td>${ckFmt(c, r)}${ckTrend(c, r, p && p.r)}</td><td>${p ? ckFmt(c, p.r) : '–'}</td><td>${f && (!p || f.k !== p.k) ? ckFmt(c, f.r) : '–'}</td></tr>`;
+    }).join('');
+    const p0 = CHECKS.map(c => ckPrev(c.id, k)).filter(Boolean).map(x => x.k).sort().pop();
+    const f0 = ckDays()[0];
+    return `${head(k === TODAY() ? 'Check done' : 'Flexibility check')}
+      <div class="eyebrow ok">${fmtDate(k)}${missing.length ? ` · ${missing.length} skipped` : ''}</div>
+      <div style="overflow-x:auto"><table class="ck-tbl"><thead><tr><th></th><th>Test</th><th>${k === TODAY() ? 'Today' : 'This'}</th><th>Last${p0 ? ' · ' + fmtDate(p0) : ''}</th><th>First${f0 && f0 !== k && f0 !== p0 ? ' · ' + fmtDate(f0) : ''}</th></tr></thead><tbody>${rows}</tbody></table></div>
+      <p class="sub small">Smaller is better (▲ = better than last time). The photos upload with the next sync; next time Claude works on the app it reads them and adjusts your stretches.</p>
+      <button type="button" class="btn primary big" data-act="ck-new">${ICON.play} Try the new stretches</button>
+      ${missing.length && k === TODAY() ? `<button type="button" class="btn" data-act="ck-restart">Do the skipped tests</button>` : ''}`;
+  },
+  close() { this.stop(); cancelAnimationFrame(this.raf); if (this.shot) { URL.revokeObjectURL(this.shot.url); this.shot = null; } const d = $('#ckdlg'); if (d.open) d.close(); },
 };
 function upsertSession(doc) {
   const i = D.sessions.findIndex(s => s.id === doc.id);
@@ -1917,7 +2245,14 @@ function renderDehnen() {
       <div class="thumb">${figSVG(fig, 1, false)}</div>
       <button class="btn" data-play="${sid}">${ICON.play} Start</button>
     </section>`;
-  $('#tab-dehnen').innerHTML = `${kitSeg()}
+  const ckL = ckLast(), ckToday = ckL === TODAY();
+  const ckRem = ckDue() && !ckSnoozed() ? `<section class="card ck-due" aria-label="Weekly flexibility check">
+      <div><div class="eyebrow">Weekly check</div><h3 class="h3">Time for your flexibility check</h3>
+        <div class="sub">${ckL ? `Last one ${ago(ckL)}.` : 'No check yet.'} 7 short tests with a photo each, about 10 minutes.</div>
+        <button class="btn primary" data-act="ck-open">${ICON.camera} Start the check</button></div>
+      <button class="icon-btn" data-act="ck-later" aria-label="Remind me next week">${ICON.close}</button>
+    </section>` : '';
+  $('#tab-dehnen').innerHTML = `${kitSeg()}${ckRem}
     <section class="card">
       <div class="row between top">
         <div>
@@ -1953,6 +2288,16 @@ function renderDehnen() {
       </div>
     </section>
     ${MX.card()}
+    <div class="grid2">
+      <section class="card">
+        <div class="eyebrow${ckToday ? ' ok' : ''}">${ckToday ? '✓ Checked today' : ckL ? 'Checked ' + ago(ckL) : 'Weekly'}</div>
+        <h3 class="h3">Flexibility check</h3><div class="sub">7 tests · photos</div>
+        <div class="thumb">${figSVG('foldtest', 1, false)}</div>
+        <button class="btn" data-act="ck-open">${ICON.camera} ${!ckToday ? 'Start' : CHECKS.every(c => D.checks[TODAY()].results[c.id]) ? 'Results' : 'Continue'}</button>
+        ${ckL && !ckToday ? `<button class="linkbtn" data-act="ck-results">Last results</button>` : ''}
+      </section>
+      ${mini('neu', doneStretches(TODAY(), s => s === 'neu').length ? '✓ Done today' : 'Fresh stretches', doneStretches(TODAY(), s => s === 'neu').length > 0, 'wallangel')}
+    </div>
     <section class="card rules">
       <h3>How to stretch</h3>
       <ul>
@@ -2274,6 +2619,7 @@ function renderGym() {
       <button class="stat${walkDay ? ' on' : ''}" data-act="walk"><b>${walkDay ? '✓' : '+'}</b><span>${walkDay ? 'Walk ' + (walkDay === TODAY() ? 'today' : WD[parseKey(walkDay).getDay()]) : 'Walk 30–40 min'}</span></button>
       <div class="stat"><b>${all.length + rv.length}</b><span>Workouts total</span></div>
     </div>
+    <button class="btn block rave-btn" data-act="rave-open">+ Log a rave</button>
     ${test ? `<div class="banner"><b>Test week · ${gymCount} of 3</b><br>Find your weights, don’t go to failure: 8–12 clean reps with 2 in reserve. Note your seat and pad settings.</div>` : ''}
     <section class="card">
       <div class="row between top">
@@ -2298,7 +2644,6 @@ function renderGym() {
     <section class="card">
       <h3>Recent workouts</h3>
       ${hist || '<p class="empty">No workouts saved yet.</p>'}
-      <button class="btn block" data-act="rave-open">+ Log a rave</button>
     </section>
     <section class="card rules">
       <h3>How to progress</h3>
@@ -3368,6 +3713,12 @@ const ACT = {
   'ver-open': () => VER.open(), 'ver-close': () => VER.close(), 'ver-update': () => VER.update(),
   'rave-open': () => RV.open(), 'rave-day': t => RV.day(+t.dataset.off), 'rave-dn': () => RV.step(-0.5), 'rave-up': () => RV.step(0.5), 'rave-save': () => RV.save(),
   'rave-del': t => RV.del(t.dataset.day, t.dataset.at),
+  'ck-open': () => CK.open(), 'ck-results': () => CK.open('done'), 'ck-close': () => CK.close(),
+  'ck-later': () => { LS.set('ckSnooze', weekKeys()[0]); renderDehnen(); },
+  'ck-cam': () => CK.cam(), 'ck-flip': () => CK.flip(), 'ck-back': () => CK.back(), 'ck-nophoto': () => CK.noPhoto(),
+  'ck-skip': () => CK.next(), 'ck-pick': t => CK.pick(t.dataset.v), 'ck-dn': () => CK.step(-1), 'ck-up': () => CK.step(1),
+  'ck-save': () => CK.save(), 'ck-restart': () => { CK.open(); },
+  'ck-new': () => { CK.close(); PL.open('neu'); PL.start(); },
   'walk': () => {
     const d = dayDoc(); d.walk = !d.walk;
     if (d.walk) d.walkAt = new Date().toISOString(); else delete d.walkAt;
@@ -3424,10 +3775,12 @@ document.addEventListener('input', e => {
   if (!SS.draft) return;
   if (e.target.id === 'in-kg' || e.target.id === 'in-reps') { const d = SS.readDraft(); SS.draft.kg = d.kg ?? ''; SS.draft.reps = d.reps ?? ''; }
 });
+$('#ckdlg').addEventListener('close', () => { CK.stop(); cancelAnimationFrame(CK.raf); });
 document.addEventListener('change', e => {
   if (e.target.id === 'sd-sync') return setSyncOn(e.target.checked);
   if (e.target.classList.contains('ph-cam')) { Photos.take(e.target.dataset.ex, e.target.files && e.target.files[0]); e.target.value = ''; return; }
   if (e.target.id === 'pk-cam') { PK.onPhoto(e.target.files && e.target.files[0]); e.target.value = ''; return; }
+  if (e.target.id === 'ck-in') { CK.fromFile(e.target.files && e.target.files[0]); e.target.value = ''; return; }
   if (e.target.classList.contains('ai-prompt')) { if (savePrompt(e.target) || D.prompts[e.target.dataset.pid]?.text) toast(TEST ? 'Prompt saved on the test copy only (sync is off).' : 'Prompt saved for Claude.'); return; }
   if (e.target.id !== 'in-setting') return;
   const id = e.target.dataset.ex, v = e.target.value.trim();
