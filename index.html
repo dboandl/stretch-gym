@@ -424,9 +424,9 @@ textarea.field{display:block;resize:vertical;font-family:inherit;line-height:1.3
 .sumlist li span:last-child{color:var(--muted);text-align:right;font-variant-numeric:tabular-nums}
 
 /* Stats. Series and heat colours checked with the dataviz palette validator (CVD, lightness, contrast) on these surfaces. */
-:root{--grip-n:#008571;--grip-m:#2a78d6;--grip-w:#eb6834;--grip-x:#8A928D;--viz-1:#008571;--viz-2:#eb6834;--heat-1:#6DBFAE;--heat-2:#2E9783;--heat-3:#006B59;--grid:#E6E8E4;--axis:#C3C7C1;--good-ink:#006300}
-@media (prefers-color-scheme: dark){:root:not([data-theme="light"]){--grip-n:#1FA88F;--grip-m:#3987e5;--grip-w:#d95926;--grip-x:#6E7671;--viz-1:#1FA88F;--viz-2:#d95926;--heat-1:#1B7565;--heat-2:#1FA88F;--heat-3:#4FD6BC;--grid:#2A2F2C;--axis:#444B47;--good-ink:#0ca30c}}
-:root[data-theme="dark"]{--grip-n:#1FA88F;--grip-m:#3987e5;--grip-w:#d95926;--grip-x:#6E7671;--viz-1:#1FA88F;--viz-2:#d95926;--heat-1:#1B7565;--heat-2:#1FA88F;--heat-3:#4FD6BC;--grid:#2A2F2C;--axis:#444B47;--good-ink:#0ca30c}
+:root{--grip-n:#008571;--grip-m:#2a78d6;--grip-w:#eb6834;--grip-x:#8A928D;--viz-1:#008571;--viz-2:#eb6834;--viz-3:#2a78d6;--heat-1:#6DBFAE;--heat-2:#2E9783;--heat-3:#006B59;--grid:#E6E8E4;--axis:#C3C7C1;--good-ink:#006300}
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]){--grip-n:#1FA88F;--grip-m:#3987e5;--grip-w:#d95926;--grip-x:#6E7671;--viz-1:#1FA88F;--viz-2:#d95926;--viz-3:#3987e5;--heat-1:#1B7565;--heat-2:#1FA88F;--heat-3:#4FD6BC;--grid:#2A2F2C;--axis:#444B47;--good-ink:#0ca30c}}
+:root[data-theme="dark"]{--grip-n:#1FA88F;--grip-m:#3987e5;--grip-w:#d95926;--grip-x:#6E7671;--viz-1:#1FA88F;--viz-2:#d95926;--viz-3:#3987e5;--heat-1:#1B7565;--heat-2:#1FA88F;--heat-3:#4FD6BC;--grid:#2A2F2C;--axis:#444B47;--good-ink:#0ca30c}
 .seg.range button{font-size:16px;letter-spacing:.03em;min-height:36px}
 .kpis{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:12px}
 .kpi{background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:12px}
@@ -594,6 +594,7 @@ details.tv summary{cursor:pointer;color:var(--accent);font-weight:700;font-size:
 <dialog class="dlg" id="syncdlg" aria-labelledby="sd-title"></dialog>
 <dialog class="dlg pk" id="pickdlg" aria-labelledby="pk-title"></dialog>
 <dialog class="dlg pk" id="studiodlg" aria-labelledby="sto-title"></dialog>
+<dialog class="dlg" id="ravedlg" aria-labelledby="rv-title"></dialog>
 
 <script src="fitinn.js"></script>
 <script src="sync.js"></script>
@@ -1582,6 +1583,41 @@ function loadAll() {
 function dayDoc(k = TODAY()) { return D.days[k] || (D.days[k] = { date: k, pullups: [], stretch: [], walk: false }); }
 function saveDay(k = TODAY()) { Store.put('days/' + k, dayDoc(k)); }
 const logged = () => D.sessions.filter(s => s.sets.length);
+// Raves: dancing logged by hand (day + hours), stored on the day as raves: [{ h, at }]. They count as workouts.
+const raves = () => Object.keys(D.days).flatMap(k => (D.days[k].raves || []).map(r => ({ date: k, h: r.h, at: r.at })))
+  .sort((a, b) => b.date.localeCompare(a.date) || String(b.at).localeCompare(String(a.at)));
+const hrs = v => num(v) + '\u00a0h';
+// The rave dialog: which day (a night out often ends after midnight) and how many hours.
+const RV = {
+  open() {
+    $('#ravedlg').innerHTML = `<form method="dialog" class="dlg-in">
+      <div class="row between"><h2 class="h3" id="rv-title">Log a rave</h2><button class="icon-btn" value="close" aria-label="Close">${ICON.close}</button></div>
+      <p class="sub">Dancing counts as a workout in your week and in Stats.</p>
+      <label class="fld">Day<input type="date" id="rv-date" value="${TODAY()}" max="${TODAY()}"></label>
+      <p class="sub small">Danced past midnight? Pick the day the night started.</p>
+      <div class="stepper"><label for="rv-h">Hours</label>
+        <button type="button" data-act="rave-dn" aria-label="Half an hour less">−</button>
+        <input id="rv-h" type="number" inputmode="decimal" min="0.5" max="24" step="0.5" value="${LS.get('raveH', 4)}">
+        <button type="button" data-act="rave-up" aria-label="Half an hour more">+</button></div>
+      <button type="button" class="btn primary big" data-act="rave-save">Save rave</button>
+    </form>`;
+    $('#ravedlg').showModal();
+  },
+  step(d) { const el = $('#rv-h'), v = parseFloat(el.value.replace(',', '.')) || 0; el.value = Math.min(24, Math.max(0.5, Math.round((v + d) * 2) / 2)); },
+  save() {
+    const k = $('#rv-date').value, v = Math.round(parseFloat($('#rv-h').value.replace(',', '.')) * 4) / 4;
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(k) || k > TODAY()) return toast('Pick a day up to today.');
+    if (!(v >= 0.25 && v <= 24)) return toast('Hours must be between 0.5 and 24.');
+    const d = dayDoc(k); d.raves = [...(d.raves || []), { h: v, at: new Date().toISOString() }];
+    saveDay(k); LS.set('raveH', v); $('#ravedlg').close();
+    renderAll(); toast(`Rave logged: ${hrs(v)}${k === TODAY() ? '' : ', ' + fmtDate(k)}.`);
+  },
+  del(k, at) {
+    const d = D.days[k]; if (!d || !d.raves) return;
+    d.raves = d.raves.filter(r => r.at !== at); if (!d.raves.length) delete d.raves;
+    saveDay(k); renderAll(); toast('Rave deleted.');
+  },
+};
 function upsertSession(doc) {
   const i = D.sessions.findIndex(s => s.id === doc.id);
   if (i >= 0) D.sessions[i] = doc; else D.sessions.unshift(doc);
@@ -2055,14 +2091,14 @@ function renderGym() {
   const resumable = !!(cur && !cur.endedAt && Date.now() - Date.parse(cur.startedAt) < 8 * 3600e3);
   const pl = resumable ? (cur.place === 'home' ? 'home' : 'gym') : place, home = pl === 'home';
   const all = logged(), next = nextPlan(pl), plan = resumable ? cur.plan : (gymSel || next);
-  const wk = weekKeys(), wkCount = all.filter(s => s.date >= wk[0]).length;
+  const rv = raves(), wk = weekKeys(), wkCount = all.filter(s => s.date >= wk[0]).length + rv.filter(r => r.date >= wk[0]).length;
   const walkDay = wk.find(k => D.days[k]?.walk);
   const gymCount = gymLogged().length, test = !home && gymCount < 3;
-  const last = all[0];
+  const lastDate = [all[0]?.date, rv[0]?.date].filter(Boolean).sort().pop(), raved = rv[0] && rv[0].date === lastDate;
   let restNote = '';
-  if (last && !resumable) {
-    if (last.date === TODAY()) restNote = 'Already trained today. Tomorrow is a rest day.';
-    else if (ago(last.date) === 'yesterday') restNote = 'Trained yesterday: better rest today. Stretching is always fine.';
+  if (lastDate && !resumable) {
+    if (lastDate === TODAY()) restNote = raved ? 'Danced today. Tomorrow is a rest day.' : 'Already trained today. Tomorrow is a rest day.';
+    else if (ago(lastDate) === 'yesterday') restNote = raved ? 'Danced yesterday: better rest today. Stretching is always fine.' : 'Trained yesterday: better rest today. Stretching is always fine.';
   }
   const p = plansOf(pl)[plan];
   // At another studio, machines it doesn't have show with their stand-in.
@@ -2079,7 +2115,11 @@ function renderGym() {
   const recs = home ? [] : recsFor(plan, sid);
   const gymRows = COLORS.filter(([c]) => recs.some(r => colorOf(r.id) === c)).map(([c, name]) => `<li class="pair"><span class="num"><span class="dot" style="--gc:${c}"></span></span><div><div class="sub">${name}</div>${
     recs.filter(r => colorOf(r.id) === c).map(r => mrow(r.id, (r.id !== r.def ? ` <span class="for">for ${h(M[r.def].name)}</span>` : '') + (r.id === 'bosu' ? ' · 2 × 12–15' : r.extra ? ' <span class="for">· extra, if there’s time</span>' : ''))).join('')}</div></li>`).join('');
-  const hist = all.slice(0, 6).map(s => {
+  // Recent workouts: sessions and raves together, newest day first.
+  const recent = [...all.map(s => ({ date: s.date, s })), ...rv.map(r => ({ date: r.date, r }))].sort((a, b) => b.date.localeCompare(a.date)).slice(0, 6);
+  const hist = recent.map(({ s, r }) => {
+    if (r) return `<details class="hist"><summary><span>${fmtDate(r.date)} · Rave</span><span>${hrs(r.h)} dancing</span></summary>
+      <ul><li>Logged ${fmtDate(dkey(new Date(r.at)))}, ${hhmm(r.at)}</li></ul><button class="linkbtn" data-act="rave-del" data-day="${r.date}" data-at="${h(r.at)}">Delete this rave</button></details>`;
     const mins = s.endedAt ? Math.round((Date.parse(s.endedAt) - Date.parse(s.startedAt)) / 60000) : null;
     const by = {}; s.sets.forEach(x => (by[x.ex] = by[x.ex] || []).push(x));
     return `<details class="hist"><summary><span>${fmtDate(s.date)} · ${h(planName(s))}${s.test ? ' · Test' : ''}${s.studio && s.studio !== usualStudio() ? ' · ' + h(studioName(s.studio)) : ''}</span><span>${mins ? mins + ' min · ' : ''}${plural(s.sets.length, 'set', 'sets')}</span></summary>
@@ -2112,7 +2152,7 @@ function renderGym() {
     <div class="stats">
       <div class="stat"><b>${wkCount}/3</b><span>Workouts this week</span></div>
       <button class="stat${walkDay ? ' on' : ''}" data-act="walk"><b>${walkDay ? '✓' : '+'}</b><span>${walkDay ? 'Walk ' + (walkDay === TODAY() ? 'today' : WD[parseKey(walkDay).getDay()]) : 'Walk 30–40 min'}</span></button>
-      <div class="stat"><b>${all.length}</b><span>Workouts total</span></div>
+      <div class="stat"><b>${all.length + rv.length}</b><span>Workouts total</span></div>
     </div>
     ${test ? `<div class="banner"><b>Test week · ${gymCount} of 3</b><br>Find your weights, don’t go to failure: 8–12 clean reps with 2 in reserve. Note your seat and pad settings.</div>` : ''}
     <section class="card">
@@ -2138,6 +2178,7 @@ function renderGym() {
     <section class="card">
       <h3>Recent workouts</h3>
       ${hist || '<p class="empty">No workouts saved yet.</p>'}
+      <button class="btn block" data-act="rave-open">+ Log a rave</button>
     </section>
     <section class="card rules">
       <h3>How to progress</h3>
@@ -2984,6 +3025,8 @@ function renderStats() {
   const inR = k => k >= from && k <= to, inP = k => k >= pFrom && k < from;
   const ses = logged().filter(s => inR(s.date)).sort((a, b) => a.startedAt.localeCompare(b.startedAt)), pses = logged().filter(s => inP(s.date));
   const isGym = s => s.place !== 'home';
+  const rvs = raves().filter(r => inR(r.date)), prvs = raves().filter(r => inP(r.date)), rvH = rvs.reduce((a, r) => a + r.h, 0);
+  const nW = ses.length + rvs.length;
   const dayKeys = Object.keys(D.days);
   const stretchDays = f => dayKeys.filter(k => f(k) && doneStretches(k, () => true).length).length;
   const sum = (f, keys) => keys.reduce((a, k) => a + f(k), 0);
@@ -2995,22 +3038,23 @@ function renderStats() {
   const avgWeeks = Math.max(1, Math.round((parseKey(to) - parseKey(first > from ? dkey(mondayOf(parseKey(first))) : from)) / 864e5 + 1) / 7);
   const range = `<div class="seg wide range" role="group" aria-label="Period">${RANGES.map(([k, t]) => `<button data-range="${k}" aria-pressed="${k === sel}">${t}</button>`).join('')}</div>`;
   const kpis = `<div class="kpis">
-    ${kpi('Workouts', ses.length, '', ses.length, hasPrev ? pses.length : null, period)}
+    ${kpi('Workouts', nW, '', nW, hasPrev ? pses.length + prvs.length : null, period)}
     ${kpi('Days with stretching', stretchDays(inR), `of ${days.length}`, stretchDays(inR), hasPrev ? stretchDays(inP) : null, period)}
     ${kpi('Pull-ups', sum(allPull, days).toLocaleString('en-GB'), '', sum(allPull, days), hasPrev ? sum(allPull, pDays) : null, period)}
     ${kpi('Walks', walks(inR), '', walks(inR), hasPrev ? walks(inP) : null, period)}
   </div>`;
-  // Workouts per week, gym and home stacked, against the goal of 3.
+  // Workouts per week, gym, home and raves stacked, against the goal of 3.
   const wk = Array.from({ length: weeks }, (_, i) => dkey(addDays(start, 7 * i)));
-  const per = wk.map(() => [0, 0]);
+  const per = wk.map(() => [0, 0, 0]), perH = wk.map(() => 0);
   for (const s of ses) per[weekIdx(s.date, start)][isGym(s) ? 0 : 1]++;
-  const SER = [{ name: 'Gym', c: 'var(--viz-1)' }, { name: 'Home', c: 'var(--viz-2)' }];
+  for (const r of rvs) { const i = weekIdx(r.date, start); per[i][2]++; perH[i] += r.h; }
+  const SER = [{ name: 'Gym', c: 'var(--viz-1)' }, { name: 'Home', c: 'var(--viz-2)' }, { name: 'Rave', c: 'var(--viz-3)' }];
   const wkTitle = (k, i) => i === weeks - 1 ? 'This week' : 'Week of ' + fmtDM(k);
   const workouts = `<section class="card"><h3>Workouts per week</h3>
-    <p class="cap">${ses.length ? `${num(ses.length / avgWeeks)} a week on average${first > from ? ' since ' + fmtDM(first) : ''} · goal 3` : 'No workouts in this period yet.'}</p>
-    ${legend([['Gym', 'var(--viz-1)'], ['Home', 'var(--viz-2)'], ['Goal 3 a week', null, true]])}
-    ${colChart({ W, cols: wk.map((k, i) => ({ x: fmtDM(k), vals: per[i], title: wkTitle(k, i) })), series: SER, goal: 3, label: 'workouts' })}
-    ${tv(['Week of', 'Gym', 'Home', 'Total'], wk.map((k, i) => [fmtDM(k), per[i][0], per[i][1], per[i][0] + per[i][1]]).reverse())}</section>`;
+    <p class="cap">${nW ? `${num(nW / avgWeeks)} a week on average${first > from ? ' since ' + fmtDM(first) : ''} · goal 3${rvs.length ? ` · ${plural(rvs.length, 'rave', 'raves')}, ${hrs(rvH)} dancing` : ''}` : 'No workouts in this period yet.'}</p>
+    ${legend([['Gym', 'var(--viz-1)'], ['Home', 'var(--viz-2)'], ['Rave', 'var(--viz-3)'], ['Goal 3 a week', null, true]])}
+    ${colChart({ W, cols: wk.map((k, i) => ({ x: fmtDM(k), vals: per[i], title: wkTitle(k, i) + (perH[i] ? ` · ${hrs(perH[i])} dancing` : '') })), series: SER, goal: 3, label: 'workouts' })}
+    ${tv(['Week of', 'Gym', 'Home', 'Rave', 'Dancing (h)', 'Total'], wk.map((k, i) => [fmtDM(k), per[i][0], per[i][1], per[i][2], num(perH[i]), per[i][0] + per[i][1] + per[i][2]]).reverse())}</section>`;
   // Stretching: a calendar, one square per day, darker = more sessions.
   const kinds = k => { const l = doneStretches(k, () => true); return { all: l.length, morning: l.filter(x => String(x.seq).startsWith('morgen')).length, cool: l.filter(x => x.seq === 'cooloff').length, desk: l.filter(x => x.seq === 'schreibtisch').length }; };
   const gap = 2, padL = 30, padT = 16, cs = Math.max(4, Math.min(26, Math.floor((W - padL) / weeks) - gap)), HH = padT + 7 * (cs + gap);
@@ -3136,6 +3180,7 @@ function testSample() {
     if (rnd() < 0.6) day.pullups.push({ n: 6 + Math.floor(rnd() * 12), grip: GRIP_KEYS[Math.floor(rnd() * 3)], at: k + 'T18:00:00.000Z' });
     if (rnd() < 0.8) { const g = GRIP_KEYS[mi++ % 3], base = { n: 6, m: 8, w: 5 }[g]; day.pullups.push({ n: base + Math.floor(mi / 9) + Math.floor(rnd() * 2), grip: g, max: true, at: k + 'T07:30:00.000Z' }); }
     if (rnd() < 0.2) { day.walk = true; day.walkAt = k + 'T17:00:00.000Z'; }
+    if (wd === 5 && rnd() < 0.3) day.raves = [{ h: 3 + Math.round(rnd() * 8) / 2, at: k + 'T23:30:00.000Z' }];
     const home = wd === 5 && rnd() < 0.5;
     if (!([0, 2, 4].includes(wd) && rnd() < 0.8) && !home) { saveDay(k); continue; }
     const pl = home ? 'home' : 'gym', p = plansOf(pl)[plan], sets = [];
@@ -3200,6 +3245,8 @@ const ACT = {
   'sync-on': () => setSyncOn(true),
   'sync-off': () => { Sync.disconnect(); toast('Disconnected. Data stays on this phone.'); },
   'sync-backup': () => downloadBackup(),
+  'rave-open': () => RV.open(), 'rave-dn': () => RV.step(-0.5), 'rave-up': () => RV.step(0.5), 'rave-save': () => RV.save(),
+  'rave-del': t => RV.del(t.dataset.day, t.dataset.at),
   'walk': () => {
     const d = dayDoc(); d.walk = !d.walk;
     if (d.walk) d.walkAt = new Date().toISOString(); else delete d.walkAt;
