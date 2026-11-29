@@ -1593,8 +1593,10 @@ const RV = {
     $('#ravedlg').innerHTML = `<form method="dialog" class="dlg-in">
       <div class="row between"><h2 class="h3" id="rv-title">Log a rave</h2><button class="icon-btn" value="close" aria-label="Close">${ICON.close}</button></div>
       <p class="sub">Dancing counts as a workout in your week and in Stats.</p>
-      <label class="fld">Day<input type="date" id="rv-date" value="${TODAY()}" max="${TODAY()}"></label>
-      <p class="sub small">Danced past midnight? Pick the day the night started.</p>
+      <div class="fld"><span id="rv-day-l">When did you dance?</span>
+        <div class="seg wide range" role="group" aria-labelledby="rv-day-l">${[[0, 'Today'], [1, 'Yesterday'], [2, '2 days ago']].map(([n, t]) => `<button type="button" data-act="rave-day" data-off="${n}" aria-pressed="${!n}">${t}</button>`).join('')}</div>
+        <input type="date" id="rv-date" value="${TODAY()}" max="${TODAY()}" aria-label="Day of the rave"></div>
+      <p class="sub small">Danced past midnight? Pick the day the night started. Older: pick the date.</p>
       <div class="stepper"><label for="rv-h">Hours</label>
         <button type="button" data-act="rave-dn" aria-label="Half an hour less">−</button>
         <input id="rv-h" type="number" inputmode="decimal" min="0.5" max="24" step="0.5" value="${LS.get('raveH', 4)}">
@@ -1603,6 +1605,9 @@ const RV = {
     </form>`;
     $('#ravedlg').showModal();
   },
+  // Quick day buttons and the date field stay in step: a button sets the date, a picked date lights its button.
+  day(n) { $('#rv-date').value = dkey(addDays(parseKey(TODAY()), -n)); this.mark(); },
+  mark() { const k = $('#rv-date').value; document.querySelectorAll('#ravedlg [data-off]').forEach(b => b.setAttribute('aria-pressed', String(k === dkey(addDays(parseKey(TODAY()), -b.dataset.off))))); },
   step(d) { const el = $('#rv-h'), v = parseFloat(el.value.replace(',', '.')) || 0; el.value = Math.min(24, Math.max(0.5, Math.round((v + d) * 2) / 2)); },
   save() {
     const k = $('#rv-date').value, v = Math.round(parseFloat($('#rv-h').value.replace(',', '.')) * 4) / 4;
@@ -3245,7 +3250,7 @@ const ACT = {
   'sync-on': () => setSyncOn(true),
   'sync-off': () => { Sync.disconnect(); toast('Disconnected. Data stays on this phone.'); },
   'sync-backup': () => downloadBackup(),
-  'rave-open': () => RV.open(), 'rave-dn': () => RV.step(-0.5), 'rave-up': () => RV.step(0.5), 'rave-save': () => RV.save(),
+  'rave-open': () => RV.open(), 'rave-day': t => RV.day(+t.dataset.off), 'rave-dn': () => RV.step(-0.5), 'rave-up': () => RV.step(0.5), 'rave-save': () => RV.save(),
   'rave-del': t => RV.del(t.dataset.day, t.dataset.at),
   'walk': () => {
     const d = dayDoc(); d.walk = !d.walk;
@@ -3298,6 +3303,7 @@ document.addEventListener('click', e => {
 document.addEventListener('input', e => {
   if (e.target.id === 'pk-q') return PK.filter(e.target.value);
   if (e.target.id === 'sto-q') return filterRows('#sto-list', e.target.value, '#sto-none');
+  if (e.target.id === 'rv-date') return RV.mark();
   if (e.target.classList.contains('ai-prompt')) return savePrompt(e.target); // kept while typing, so nothing is lost if the app closes
   if (!SS.draft) return;
   if (e.target.id === 'in-kg' || e.target.id === 'in-reps') { const d = SS.readDraft(); SS.draft.kg = d.kg ?? ''; SS.draft.reps = d.reps ?? ''; }
