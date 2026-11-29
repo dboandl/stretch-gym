@@ -54,6 +54,34 @@ h2,h3{margin:0}
 .app-head{display:flex;align-items:flex-end;justify-content:space-between;gap:12px;padding:4px 2px 14px}
 .app-head h1{font:700 32px/1 var(--display);letter-spacing:.01em;margin:0;text-transform:uppercase}
 .app-head .date{color:var(--muted);font-size:14px;margin-top:4px}
+.head-r{display:flex;flex-direction:column;align-items:flex-end;gap:2px}
+.ver{border:0;background:none;padding:6px 0 4px;font-size:11px;color:var(--muted);text-decoration:underline dotted;text-underline-offset:3px;cursor:pointer;font-variant-numeric:tabular-nums;white-space:nowrap}
+/* Version screen: the installed version, Update, and the history as a timeline (line + dots). */
+.ver-now{display:flex;align-items:baseline;justify-content:space-between;gap:10px}
+.ver-now b{font:700 26px/1 var(--display);font-variant-numeric:tabular-nums}
+.ver-now span{font-size:13px;color:var(--muted)}
+.tl{list-style:none;margin:4px 0 0;padding:0 0 0 26px;position:relative}
+.tl::before{content:"";position:absolute;left:8px;top:14px;bottom:14px;width:2px;background:var(--line)}
+.tl > li{position:relative;border-bottom:1px solid var(--line)}
+.tl > li:last-child{border-bottom:0}
+.tl > li::before{content:"";position:absolute;left:-24px;top:15px;width:12px;height:12px;border-radius:50%;background:var(--accent);box-shadow:0 0 0 3px var(--surface)}
+.tl > li.todo::before{background:var(--surface);border:2px solid var(--muted);width:8px;height:8px}
+.tl > li.ahead::before{background:var(--surface);border:2px solid var(--accent);width:8px;height:8px}
+.tl summary{list-style:none;display:flex;flex-direction:column;gap:2px;padding:10px 24px 10px 0;cursor:pointer;position:relative}
+.tl summary::-webkit-details-marker{display:none}
+.tl summary::after{content:"";position:absolute;right:4px;top:18px;width:7px;height:7px;border-right:2px solid var(--muted);border-bottom:2px solid var(--muted);transform:rotate(45deg);transition:transform .15s}
+.tl details[open] > summary::after{transform:rotate(-135deg);top:22px}
+.tl .d{font-size:12px;color:var(--muted);font-variant-numeric:tabular-nums}
+.tl .t{font-weight:700;font-size:16px}
+.tl .tag{display:inline-block;margin-left:6px;font-size:11px;font-weight:700;padding:1px 6px;border-radius:6px;background:var(--surface2);color:var(--muted);vertical-align:2px}
+.tl .tag.now{background:var(--accent);color:var(--accent-ink)}
+.tl .b{padding:0 0 12px;font-size:14px;line-height:1.45}
+.tl .b p{margin:0 0 6px}
+.tl .b details summary{display:list-item;list-style:disclosure-closed inside;padding:4px 0;color:var(--accent);font-weight:700;font-size:14px}
+.tl .b details[open] summary{list-style-type:disclosure-open}
+.tl .b details summary::after{display:none}
+.tl .b blockquote{margin:4px 0 0;padding:8px 10px;border-left:3px solid var(--line);background:var(--surface2);border-radius:0 8px 8px 0;white-space:pre-wrap;overflow-wrap:anywhere;font-size:14px}
+.tl-h{margin:16px 0 2px;font-size:12px;color:var(--muted);text-transform:uppercase;letter-spacing:.07em}
 .sync{font-size:12px;color:var(--muted);display:inline-flex;align-items:center;gap:6px;white-space:nowrap;padding-bottom:4px}
 .sync::before{content:"";width:8px;height:8px;border-radius:50%;background:var(--muted)}
 button.sync{border:0;background:none;padding:8px 0 8px 10px;margin-bottom:-4px;cursor:pointer;font:inherit;font-size:13px;color:var(--muted)}
@@ -512,7 +540,10 @@ details.tv summary{cursor:pointer;color:var(--accent);font-weight:700;font-size:
       <h1>Stretch &amp; Gym</h1>
       <div class="date" id="today"></div>
     </div>
-    <button type="button" class="sync" id="sync" data-act="sync-open" aria-haspopup="dialog">On this phone</button>
+    <div class="head-r">
+      <button type="button" class="sync" id="sync" data-act="sync-open" aria-haspopup="dialog">On this phone</button>
+      <button type="button" class="ver" id="ver" data-act="ver-open" aria-haspopup="dialog"></button>
+    </div>
   </header>
   <div id="testbar"></div>
   <main>
@@ -595,6 +626,7 @@ details.tv summary{cursor:pointer;color:var(--accent);font-weight:700;font-size:
 <dialog class="dlg pk" id="pickdlg" aria-labelledby="pk-title"></dialog>
 <dialog class="dlg pk" id="studiodlg" aria-labelledby="sto-title"></dialog>
 <dialog class="dlg" id="ravedlg" aria-labelledby="rv-title"></dialog>
+<dialog class="dlg pk" id="verdlg" aria-labelledby="ver-title"></dialog>
 
 <script src="fitinn.js"></script>
 <script src="sync.js"></script>
@@ -1089,6 +1121,8 @@ const plural = (n, one, many) => `${n} ${n === 1 ? one : many}`;
 // its own copy of the data on this device and never syncs, so trying things out can't touch the real records.
 // Switching sync off starts a fresh copy of what's on the device; switching it back on throws the copy away.
 const SYNC_OFF_KEY = 'dg.syncOff';
+// Set by tools/app-veroeffentlichen.sh on every publish (same value as VERSION in sw.js).
+const APP_VERSION = '2026-11-29.1049';
 const TEST = new URLSearchParams(location.search).has('test') || (() => { try { return localStorage.getItem(SYNC_OFF_KEY) === '1'; } catch { return false; } })();
 const LSP = TEST ? 'dgtest.' : 'dg.';
 const LS = {
@@ -1396,7 +1430,7 @@ const GRID = {
 };
 
 // ---------- Storage: on the phone first, then copied to GitHub (sync.js) ----------
-const COLLS = ['days', 'sessions', 'machines', 'settings', 'prompts'];
+const COLLS = ['days', 'sessions', 'machines', 'settings', 'prompts', 'changes'];
 const Store = {
   list(coll) {
     return LS.get('idx.' + coll, []).map(id => { const v = LS.get('doc.' + coll + '/' + id, null); return v && { ...v, id }; }).filter(Boolean);
@@ -1426,6 +1460,7 @@ function applyDoc(path, doc) {
   else if (coll === 'machines') { if (doc) { D.machines[id] = { ...doc, id }; addCustom(id, doc); } else delete D.machines[id]; }
   else if (coll === 'settings') { if (doc) D.settings[id] = doc; else delete D.settings[id]; }
   else if (coll === 'prompts') { if (doc) D.prompts[id] = doc; else delete D.prompts[id]; }
+  else if (coll === 'changes') { if (doc) D.changes[id] = doc; else delete D.changes[id]; }
   else if (coll === 'sessions') {
     D.sessions = D.sessions.filter(x => x.id !== id);
     if (doc && Array.isArray(doc.sets)) upsertSession({ ...doc, id });
@@ -1570,7 +1605,7 @@ const PV = {
 window.addEventListener('popstate', () => { if (!$('#pv').hidden) PV.hide(); });
 
 // In-memory data
-const D = { sessions: [], machines: {}, days: {}, settings: {}, prompts: {} };
+const D = { sessions: [], machines: {}, days: {}, settings: {}, prompts: {}, changes: {} };
 function loadAll() {
   const ses = Store.list('sessions'), mac = Store.list('machines'), days = Store.list('days');
   D.sessions = ses.filter(s => Array.isArray(s.sets)).sort((a, b) => String(b.startedAt).localeCompare(String(a.startedAt)));
@@ -1578,12 +1613,92 @@ function loadAll() {
   for (const m of mac) addCustom(m.id, m);
   D.settings = Object.fromEntries(Store.list('settings').map(({ id, ...x }) => [id, x]));
   D.prompts = Object.fromEntries(Store.list('prompts').map(({ id, ...x }) => [id, x]));
+  D.changes = Object.fromEntries(Store.list('changes').map(({ id, ...x }) => [id, x]));
   D.days = Object.fromEntries(days.map(d => [d.id, { date: d.id, pullups: [], stretch: [], walk: false, ...d }]));
 }
 function dayDoc(k = TODAY()) { return D.days[k] || (D.days[k] = { date: k, pullups: [], stretch: [], walk: false }); }
 function saveDay(k = TODAY()) { Store.put('days/' + k, dayDoc(k)); }
 const logged = () => D.sessions.filter(s => s.sets.length);
 // Raves: dancing logged by hand (day + hours), stored on the day as raves: [{ h, at }]. They count as workouts.
+// ---------- Version & history ----------
+// History entries are changes/<id>.json in the private data repo ({ date, version, title, text, prompt }),
+// written by Claude with every app change and synced down like other documents; the public app code holds none.
+// Prompts typed in the app (prompts/) that Claude hasn't built yet are listed above them.
+const VER = {
+  latest: null,
+  open() {
+    $('#verdlg').innerHTML = `<div class="dlg-in">
+      <div class="row between"><h2 class="h3" id="ver-title">Version</h2><button class="icon-btn" data-act="ver-close" aria-label="Close">${ICON.close}</button></div>
+      <div class="ver-now"><b>${h(APP_VERSION)}</b><span>on this phone</span></div>
+      <div class="st-line" id="ver-st" role="status"></div>
+      <button type="button" class="btn primary big" data-act="ver-update" id="ver-btn">Update</button>
+      <div id="ver-list"></div>
+    </div>`;
+    this.list(true); $('#verdlg').showModal(); this.check();
+  },
+  close() { $('#verdlg').close(); },
+  say(text, cls = '') { const el = $('#ver-st'); if (el) { el.className = 'st-line ' + cls; el.textContent = text; } },
+  // The published version, read from sw.js on GitHub Pages (never from the offline copy).
+  async fetchLatest() {
+    const r = await fetch('sw.js?v=' + Date.now(), { cache: 'no-store' });
+    const m = r.ok && (await r.text()).match(/VERSION = '([^']+)'/);
+    if (!m) throw new Error('no version');
+    return this.latest = m[1];
+  },
+  async check() {
+    this.say('Checking for a newer version…', 'busy');
+    try {
+      const v = await this.fetchLatest();
+      if (v > APP_VERSION) { this.say(`Version ${v} is available. Tap Update.`, 'wait'); $('#ver-btn').textContent = 'Update to ' + v; }
+      else this.say('This is the latest version.', 'ok');
+    } catch { this.say(navigator.onLine === false ? 'Offline: can’t check for updates right now.' : 'Couldn’t reach the website to check.', 'err'); }
+    this.list();
+  },
+  // Update: fetch the new files through the service worker, then reload into them. Also syncs, so the history is current.
+  async update() {
+    const btn = $('#ver-btn'); btn.disabled = true;
+    try { Sync.run(); } catch {}
+    try {
+      this.say('Checking for a newer version…', 'busy');
+      const v = await this.fetchLatest();
+      if (!(v > APP_VERSION)) { this.say('This is the latest version.', 'ok'); btn.disabled = false; btn.textContent = 'Update'; return; }
+      this.say(`Downloading version ${v}…`, 'busy');
+      const reg = 'serviceWorker' in navigator && await navigator.serviceWorker.getRegistration();
+      if (reg) {
+        await reg.update();
+        const w = reg.installing || reg.waiting;
+        if (w && w.state !== 'activated') await new Promise(res => { w.addEventListener('statechange', () => { if (w.state === 'activated' || w.state === 'redundant') res(); }); setTimeout(res, 20000); });
+      }
+      this.say('Restarting with the new version…', 'busy');
+      location.reload();
+    } catch {
+      this.say(navigator.onLine === false ? 'Offline: connect to the internet and try again.' : 'The update didn’t download. Try again in a minute.', 'err');
+      btn.disabled = false;
+    }
+  },
+  // The timeline. Only redrawn when its content changed, so open entries stay open during a sync.
+  list(force) {
+    const el = $('#ver-list'); if (!el) return;
+    const fmtFull = k => { const d = parseKey(String(k).slice(0, 10)); return `${WD[d.getDay()]} ${d.getDate()} ${MON[d.getMonth()]} ${d.getFullYear()}`; };
+    const todo = Object.entries(D.prompts).filter(([, p]) => (p.text || '').trim())
+      .sort((a, b) => String(b[1].updatedAt).localeCompare(String(a[1].updatedAt)));
+    const done = Object.entries(D.changes).filter(([, c]) => c && c.date && c.title)
+      .sort((a, b) => String(b[1].date).localeCompare(String(a[1].date)) || String(b[1].version || '').localeCompare(String(a[1].version || '')) || b[0].localeCompare(a[0]));
+    const prompt = t => t ? `<details><summary>Prompt</summary><blockquote>${h(t)}</blockquote></details>` : '';
+    const item = (cls, date, title, tag, body) => `<li class="${cls}"><details><summary><span class="d">${date}</span><span class="t">${title}${tag}</span></summary><div class="b">${body}</div></details></li>`;
+    let html = '';
+    const firstWords = t => { const w = t.trim().split(/\s+/); return w.slice(0, 4).join(' ') + (w.length > 4 ? '…' : ''); };
+    if (todo.length) html += `<h4 class="tl-h">Not built yet</h4><ol class="tl">${todo.map(([id, p]) => item('todo', (p.updatedAt ? fmtFull(dkey(new Date(p.updatedAt))) : 'No date') + ' · ' + h(p.name || id), h(firstWords(p.text)), '',
+      `<p>Saved in the app${p.place && p.place !== 'app' ? ' on ' + h(p.name || id) : ''}. Claude builds it the next time it works on the app.</p>${prompt(p.text)}`)).join('')}</ol>`;
+    html += `<h4 class="tl-h">History</h4>`;
+    html += done.length ? `<ol class="tl">${done.map(([, c]) => {
+      const v = c.version || '', ahead = v && v > APP_VERSION;
+      const tag = v === APP_VERSION ? '<span class="tag now">This version</span>' : ahead ? '<span class="tag">Update to get it</span>' : '';
+      return item(ahead ? 'ahead' : '', fmtFull(c.date) + (v ? ' · ' + h(v) : ''), h(c.title), tag, `${c.text ? `<p>${h(c.text)}</p>` : ''}${prompt(c.prompt)}`);
+    }).join('')}</ol>` : `<p class="empty">${Sync.status().configured ? 'No history synced yet.' : 'The history comes with Sync. Set it up at the top right.'}</p>`;
+    if (force || el._html !== html) { el.innerHTML = html; el._html = html; }
+  },
+};
 const raves = () => Object.keys(D.days).flatMap(k => (D.days[k].raves || []).map(r => ({ date: k, h: r.h, at: r.at })))
   .sort((a, b) => b.date.localeCompare(a.date) || String(b.at).localeCompare(String(a.at)));
 const hrs = v => num(v) + '\u00a0h';
@@ -3250,6 +3365,7 @@ const ACT = {
   'sync-on': () => setSyncOn(true),
   'sync-off': () => { Sync.disconnect(); toast('Disconnected. Data stays on this phone.'); },
   'sync-backup': () => downloadBackup(),
+  'ver-open': () => VER.open(), 'ver-close': () => VER.close(), 'ver-update': () => VER.update(),
   'rave-open': () => RV.open(), 'rave-day': t => RV.day(+t.dataset.off), 'rave-dn': () => RV.step(-0.5), 'rave-up': () => RV.step(0.5), 'rave-save': () => RV.save(),
   'rave-del': t => RV.del(t.dataset.day, t.dataset.at),
   'walk': () => {
@@ -3331,7 +3447,7 @@ document.addEventListener('keydown', e => {
 });
 
 // ---------- Start ----------
-function renderAll() { renderDehnen(); renderGym(); if (tab === 'stats') renderStats(); renderTestbar(); fillPrompts(); }
+function renderAll() { renderDehnen(); renderGym(); if (tab === 'stats') renderStats(); renderTestbar(); fillPrompts(); VER.list(); }
 function boot() {
   $('#today').textContent = new Date().toLocaleDateString('en-GB', { weekday: 'long', day: 'numeric', month: 'long' });
   pickVoice(); try { speechSynthesis.onvoiceschanged = pickVoice; } catch {}
@@ -3339,6 +3455,7 @@ function boot() {
   if (TEST) { testSeed(); document.title = 'Test · Stretch & Gym'; }
   setSync();
   $('#pv-x').innerHTML = ICON.close;
+  $('#ver').textContent = 'v' + APP_VERSION;
   Photos.load();
   try { loadAll(); } catch (e) { console.warn(e); toast('Could not read saved data.'); }
   setTab(tab); renderAll(); route();

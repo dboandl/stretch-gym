@@ -8,12 +8,13 @@
 //   2. push: all unsent documents go up together as ONE commit (Git Data API).
 // Repo layout: days/<YYYY-MM-DD>.json, sessions/<id>.json, machines/<id>.json, settings/<name>.json,
 // prompts/<exercise id>.json (change requests for Claude, typed on the set screen),
+// changes/<id>.json (the app's version history, written by Claude; the phone only reads them),
 // images/<machine id>.jpg (photos; the phone uploads new ones it took, see getFile/onFile).
 //
 // Works in browsers and in Node 18+ (tests): needs fetch, crypto.subtle, TextEncoder, atob.
 (function (root) {
   'use strict';
-  const PATH_RE = /^(days|sessions|machines|settings|prompts)\/([^/]+)\.json$/;
+  const PATH_RE = /^(days|sessions|machines|settings|prompts|changes)\/([^/]+)\.json$/;
   const FILE_RE = /^images\/[^/]+\.(jpe?g|png|webp)$/i; // marked with their full path, bytes from o.getFile
   const API = 'https://api.github.com/repos/';
 
@@ -83,6 +84,8 @@
     let cfg = o.load('sync.cfg', null);
     let dirty = o.load('sync.dirty', {});
     const meta = Object.assign({ sha: {}, head: null, tree: null, last: null, error: null }, o.load('sync.meta', {}));
+    // A new kind of document (e.g. changes/): look through the whole repo once, even if nothing new was committed.
+    if (meta.re !== PATH_RE.source) { meta.head = null; meta.re = PATH_RE.source; }
     let running = false, again = false, timer = null, offline = false;
 
     const saveDirty = () => o.save('sync.dirty', dirty);
