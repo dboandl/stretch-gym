@@ -1141,6 +1141,21 @@ const EX = {
       { hip: [102, 155], t: [-70, -76], n: -78, aR: { to: ['kneeR', 'ankleR', 0.15], dx: [-4, 0], bend: -1 }, aL: { to: ['kneeL', 'ankleL', 0.15], dx: [-4, 0], bend: -1 }, lR: { to: [121, 178], bend: -1 }, lL: { to: [124, 176], bend: -1 } },
     ],
   },
+  puppy: {
+    cycle: 6, props: () => P.floor(),
+    frames: [
+      { hip: [110, 136], t: [14, 22], n: 26, aR: { to: [210, 175] }, aL: { to: [212, 173] }, lR: { a: 90, b: 180, f: 180 }, lL: { a: 90, b: 180, f: 180 } },
+      { hip: [108, 137], t: [20, 28], n: 30, aR: { to: [210, 175] }, aL: { to: [212, 173] }, lR: { a: 92, b: 180, f: 180 }, lL: { a: 92, b: 180, f: 180 } },
+    ],
+  },
+  couch: {
+    // Back knee on the floor at a wall or sofa, its shin up the wall; front foot flat.
+    cycle: 6, side: 'R', props: () => P.post(104) + P.floor(),
+    frames: [
+      { hip: [130, 144], t: [-80, -86], aR: { to: [168, 140], bend: -1 }, aL: { to: [171, 138], bend: -1 }, lR: { a: 115, b: -90, f: -90 }, lL: { to: [176, 176], bend: -1 } },
+      { hip: [134, 146], t: [-88, -94], n: -94, aR: { to: [170, 141], bend: -1 }, aL: { to: [173, 139], bend: -1 }, lR: { a: 120, b: -90, f: -90 }, lL: { to: [176, 176], bend: -1 } },
+    ],
+  },
   htri: {
     // Seen from behind: the back foot holds one end, both hands the other behind the head.
     cycle: 3, props: () => P.floor(), over: sk => P.strap([sk.ankleL[0], FLOOR - 2], [(sk.handR[0] + sk.handL[0]) / 2, (sk.handR[1] + sk.handL[1]) / 2]),
@@ -1199,7 +1214,7 @@ const plural = (n, one, many) => `${n} ${n === 1 ? one : many}`;
 // Switching sync off starts a fresh copy of what's on the device; switching it back on throws the copy away.
 const SYNC_OFF_KEY = 'dg.syncOff';
 // Set by tools/app-veroeffentlichen.sh on every publish (same value as VERSION in sw.js).
-const APP_VERSION = '2026-11-29.1115';
+const APP_VERSION = '2026-12-10.1054';
 const TEST = new URLSearchParams(location.search).has('test') || (() => { try { return localStorage.getItem(SYNC_OFF_KEY) === '1'; } catch { return false; } })();
 const LSP = TEST ? 'dgtest.' : 'dg.';
 const LS = {
@@ -1264,14 +1279,17 @@ const STR = {
   // New to try (offered after the flexibility check). Aimed at the tight spots: shoulders overhead, hamstrings, hips.
   wallangel: { name: 'Wall angels', cue: 'Back, head and bottom against a wall, arms in a goal-post shape. Slide your arms up and down the wall slowly, lower back stays flat.', q: 'wall angels exercise' },
   ragdoll: { name: 'Ragdoll', cue: 'Feet hip-width, knees soft. Hang forward, hold your opposite elbows and let your head and arms hang heavy. Sway gently.', q: 'ragdoll forward fold stretch' },
+  puppy: { name: 'Puppy pose', cue: 'On all fours, walk your hands far forward. Hips stay above your knees, let your chest sink toward the floor. Arms long, breathe into your armpits.', q: 'puppy pose stretch' },
+  couch: { name: 'Couch stretch', cue: 'Back knee on the floor close to a wall or sofa, its shin up against it; front foot flat. Squeeze your glutes and bring your upper body up slowly. Ribs down, no arching.', q: 'couch stretch hip flexor', sides: { L: 'Left knee down', R: 'Right knee down' } },
+  deadbugslow: { name: 'Slow dead bug', cue: 'On your back, arms up, knees over your hips. Press your lower back into the floor, then slowly lower one arm and the opposite leg. Back stays down the whole time.', q: 'dead bug exercise slow', fig: 'deadbug' },
   squathold: { name: 'Deep squat hold', cue: 'Feet a little wider than your hips, sit deep between your heels. Elbows push your knees out, chest up. Heels stay down; hold a door frame if needed.', q: 'deep squat hold mobility' },
 };
 // sides: [left, right] in seconds, left first.
 const SEQ = {
   morgenA: { title: 'Morning A', sub: 'Shoulders & upper back', steps: [
     { ex: 'katzekuh', dur: 40, reps: 6 }, { ex: 'hang', dur: 30 }, { ex: 'pause', dur: 10 }, { ex: 'hang', dur: 30 },
-    { ex: 'buch', sides: [30, 30], reps: 5 }, { ex: 'kind', dur: 40 }, { ex: 'seitneige', sides: [25, 40] },
-    { ex: 'brustoeffner', dur: 40 }, { ex: 'handtuch', sides: [25, 40] }, { ex: 'hueftbeuger', sides: [25, 25] },
+    { ex: 'buch', sides: [30, 30], reps: 5 }, { ex: 'kind', dur: 50 }, { ex: 'seitneige', sides: [25, 40] },
+    { ex: 'brustoeffner', dur: 40 }, { ex: 'wallangel', dur: 40, reps: 8 }, { ex: 'handtuch', sides: [25, 40] }, { ex: 'hueftbeuger', sides: [25, 25] },
     { ex: 'nacken', sides: [30, 45] },
   ] },
   morgenB: { title: 'Morning B', sub: 'Hips & hamstrings', steps: [
@@ -1280,10 +1298,10 @@ const SEQ = {
     { ex: 'hueftbeuger', sides: [40, 40] }, { ex: 'buch', sides: [30, 30], reps: 5 }, { ex: 'nacken', sides: [30, 45] },
   ] },
   cooloff: { title: 'Cool-down', sub: 'After the gym', steps: [
-    { ex: 'quadbosu', sides: [25, 25] }, { ex: 'latpfosten', dur: 40 }, { ex: 'brustoeffner', dur: 30 }, { ex: 'hueftbeuger', sides: [20, 20] },
+    { ex: 'quadbosu', sides: [25, 25] }, { ex: 'latpfosten', dur: 50 }, { ex: 'brustoeffner', dur: 30 }, { ex: 'hueftbeuger', sides: [20, 20] },
   ] },
-  neu: { title: 'New to try', sub: 'Wall angels, ragdoll, deep squat', steps: [
-    { ex: 'wallangel', dur: 40, reps: 8 }, { ex: 'ragdoll', dur: 45 }, { ex: 'squathold', dur: 45 }, { ex: 'ragdoll', dur: 30 },
+  neu: { title: 'New to try', sub: 'Puppy pose, couch stretch, slow dead bug', steps: [
+    { ex: 'puppy', dur: 45 }, { ex: 'couch', sides: [40, 40] }, { ex: 'deadbugslow', dur: 45, reps: 8 }, { ex: 'ragdoll', dur: 30 },
   ] },
   schreibtisch: { title: 'Desk break', sub: '2× per workday', steps: [
     { ex: 'bwsstuhl', dur: 30, reps: 5 }, { ex: 'nacken', sides: [20, 30] }, { ex: 'kinn', dur: 24, reps: 8 }, { ex: 'brustoeffner', dur: 20 },
@@ -1320,20 +1338,20 @@ const G = {
 const M = {
   bei1: { g: 'beine', code: 'Legs 1', name: 'Leg extension', de: 'Beinstrecker', url: 'beine1_beinstrecker', cues: ['Pull your toes up', 'Keep your torso still, pivot level with the knee', 'Extend fully'] },
   bei2a: { g: 'beine', code: 'Legs 2A', name: 'Leg curl', de: 'Beinbeuger', url: 'beine2a_beinbeuger', cues: ['Knees stay slightly bent', 'Torso still', 'Curl fully'] },
-  bei3a: { g: 'beine', code: 'Legs 3A', name: 'Leg press', de: 'Beinpresse', url: 'beine3a_beinpresse', cues: ['Feet shoulder-width', 'Knees behind the toes', 'Knees stay slightly bent at the top'] },
-  bei3d: { g: 'beine', code: 'Legs 3D', name: 'Plate-loaded leg press', de: 'Beinpresse mit Gewichtsaufnahme', url: 'beine3d_beinpresse_gewichtsaufnahme', cues: ['Lower the weight slowly', 'Feet shoulder-width', 'Knees slightly bent', 'Bottom position 90°'] },
+  bei3a: { g: 'beine', sets: 4, code: 'Legs 3A', name: 'Leg press', de: 'Beinpresse', url: 'beine3a_beinpresse', cues: ['Feet shoulder-width', 'Knees behind the toes', 'Knees stay slightly bent at the top'] },
+  bei3d: { g: 'beine', sets: 4, code: 'Legs 3D', name: 'Plate-loaded leg press', de: 'Beinpresse mit Gewichtsaufnahme', url: 'beine3d_beinpresse_gewichtsaufnahme', cues: ['Lower the weight slowly', 'Feet shoulder-width', 'Knees slightly bent', 'Bottom position 90°'] },
   bru1a: { g: 'brust', code: 'Chest 1A', name: 'Chest press bench', de: 'Drückbank', url: 'brust1a_drueckbank', cues: ['Wrists neutral', 'Glutes on the pad, feet on the floor'] },
-  bru2b: { g: 'brust', code: 'Chest 2B', name: 'Bench press machine (dual)', de: 'Bankdrückmaschine dual', url: 'brust2b_bankdrueckmaschine_dual', cues: ['Upper arm at 60° to the torso', 'Shoulders down', 'Wrists neutral', 'Elbows at 90°', 'Left arm sets the pace: stop the set when the left side can’t do another clean rep'] },
+  bru2b: { g: 'brust', code: 'Chest 2B', name: 'Bench press machine (dual)', de: 'Bankdrückmaschine dual', url: 'brust2b_bankdrueckmaschine_dual', cues: ['Upper arm at 60° to the torso', 'Shoulders down', 'Wrists neutral', 'Elbows at 90°'] },
   bru3b: { g: 'brust', code: 'Chest 3B', name: 'Pec fly (swing arm)', de: 'Butterfly mit Schwenkarm', url: 'brust3b_butterfly_schwenkarm', cues: ['Arms just below shoulder height', 'Elbows slightly bent', 'Keep your arms in view'] },
-  bru4b: { g: 'brust', code: 'Chest 4B', name: 'Incline press (dual)', de: 'Schrägbankmaschine dual', url: 'brust4b_schraegbankmaschine_dual', cues: ['Head and back on the pad', 'Elbows at 90° under the handles', 'Wrists neutral', 'Left arm sets the pace: stop the set when the left side can’t do another clean rep'] },
+  bru4b: { g: 'brust', code: 'Chest 4B', name: 'Incline press (dual)', de: 'Schrägbankmaschine dual', url: 'brust4b_schraegbankmaschine_dual', cues: ['Head and back on the pad', 'Elbows at 90° under the handles', 'Wrists neutral'] },
   bru5: { g: 'brust', code: 'Chest 5', name: 'Chest press', de: 'Brustmaschine', url: 'brust5_brustmaschine', cues: ['Sit upright', 'Shoulder blades back and down', 'Elbows at 90°, just below shoulder height'] },
   bru6: { g: 'brust', code: 'Chest 6', name: 'Pullover machine', de: 'Überzugmaschine', url: 'brust6_ueberzugmaschine', cues: ['Back and head on the pad', 'Elbows forward', 'Shoulders down', 'Torso stable'], note: 'Good for your tight lats: take the full stretch at the top.' },
   rue1f: { g: 'ruecken', code: 'Back 1F', name: 'Row machine', de: 'Rudermaschine Innovation', url: 'ruecken1f_rudermaschine_innovation', cues: ['Pelvis, spine and head in one line', 'Feet hip-width', 'Pull your arms back along the body as far as you can'] },
   rue3: { g: 'ruecken', code: 'Back 3', name: 'Reverse fly', de: 'Reverse Butterfly', url: 'ruecken3_reverse_butterfly', cues: ['Elbows slightly bent', 'Arms just below shoulder height', 'Shoulders back and down'] },
-  rue4b: { g: 'ruecken', code: 'Back 4B', name: 'Pulldown machine (dual)', de: 'Rückenzugmaschine dual', url: 'ruecken4b_rueckenzugmaschine_dual', cues: ['Sit upright', 'Elbows slightly bent', 'Shoulders back and down', 'Left arm sets the pace: stop the set when the left side can’t do another clean rep'] },
+  rue4b: { g: 'ruecken', code: 'Back 4B', name: 'Pulldown machine (dual)', de: 'Rückenzugmaschine dual', url: 'ruecken4b_rueckenzugmaschine_dual', cues: ['Sit upright', 'Elbows slightly bent', 'Shoulders back and down'] },
   latkabel: { g: 'ruecken', code: 'Cable tower', name: 'Wide-grip lat pulldown', de: 'Kabelturm, breite Stange', q: 'wide grip lat pulldown form', cues: ['Chest up, lean back slightly', 'Pull the bar to your upper chest', 'Return slowly to a full stretch'] },
   urue2: { g: 'urue', code: 'Lower back 2', name: 'Back extension', de: 'Rückenstrecker', url: 'unterer_ruecken2_rueckenstrecker', range: [12, 15], cues: ['Back straight', 'Lower back against the pad', 'Head in line with the spine'] },
-  sch1b: { g: 'schulter', code: 'Shoulders 1B', name: 'Shoulder press (dual)', de: 'Schultermaschine dual', url: 'schultern1b_schultermaschine_dual', cues: ['Head on the pad', 'Elbows at 90° under the handles', 'Wrists neutral', 'Left arm sets the pace: stop the set when the left side can’t do another clean rep'] },
+  sch1b: { g: 'schulter', code: 'Shoulders 1B', name: 'Shoulder press (dual)', de: 'Schultermaschine dual', url: 'schultern1b_schultermaschine_dual', cues: ['Head on the pad', 'Elbows at 90° under the handles', 'Wrists neutral'] },
   sch3: { g: 'schulter', code: 'Shoulders 3', name: 'Lateral raise machine', de: 'Seithebemaschine', url: 'schultern3_seithebemaschine', cues: ['Sit upright', 'Elbows bent, just below shoulder height', 'Shoulders level with the pivot'] },
   a1: { g: 'arme', code: 'Arms 1', name: 'Biceps curl', de: 'Bizeps', url: 'arme1_bizeps', cues: ['Elbows shoulder-width, slightly bent', 'Wrists neutral', 'Lower under control'] },
   a3a: { g: 'arme', code: 'Arms 3A', name: 'Triceps extension', de: 'Trizeps', url: 'arme3a_trizeps', cues: ['Upper arms on the pad, below shoulder height', 'Elbows shoulder-width', 'Extend slowly and fully'] },
@@ -1384,6 +1402,7 @@ const PLAN = {
   A: { pairs: [['bei3a', 'rue4b'], ['bru2b', 'rue1f'], ['bei2a', 'bau4a'], ['bei1']] },
   B: { pairs: [['bei3d', 'bru6'], ['bru4b', 'rue3'], ['urue2', 'bau6'], ['bei2a']] },
 };
+// Leg presses get 4 sets (sets: 4 in M): legs still rated 5 of 7 on 2026-12-04 after 6 weeks of leg focus.
 const EXTRA = ['bei4a'];
 // Warm-up machine, rotating from workout to workout. Legs lag behind the rest (Vicoach), so the AMT, which works the legs
 // and glutes hardest, comes up every second time; the rower also works the back and core, the cross-trainer is the easy day.
@@ -1393,7 +1412,7 @@ const CARDIO = {
   cross: { name: 'Cross-trainer', full: 'Cross-trainer (elliptical)', why: 'Smooth and easy on the joints.', cues: ['Upright, weight on the heels', 'Push and pull the handles lightly', 'Steady pace, no bouncing'] },
 };
 const CARDIO_CYCLE = ['amt', 'row', 'amt', 'cross'];
-// Dumbbells since 2026-11-21: loaded legs, and one-arm row/press so the left arm sets the reps (Vicoach 2026-11-18).
+// Dumbbells since 2026-11-21: loaded legs, one-arm row/press. Left/right arms balanced again (Vicoach 2026-12-04).
 const HOME = {
   A: { pairs: [['dbgoblet', 'puwide'], ['pushup', 'dbrow1'], ['bridge', 'kneeraise']] },
   B: { pairs: [['dbsplit', 'punar'], ['dbpress1', 'pullapart'], ['dbrdl1', 'deadbug']] },
@@ -1480,7 +1499,8 @@ function swapFor(def, sid) {
 // A gym workout is a grid of all the studio's machines, sorted by colour (muscle group). Today's plan
 // machines are outlined. 3 sets on one machine, then the next. Once as many machines of a colour are done
 // as the plan asks for, the rest of that colour turns grey and sinks to the bottom, next to the done ones.
-const COLORS = [['var(--c-beine)', 'Legs & glutes'], ['var(--c-brust)', 'Chest'], ['var(--c-ruecken)', 'Back'], ['var(--c-schulter)', 'Shoulders & arms'], ['var(--c-bauch)', 'Abs & lower back'], ['var(--c-multi)', 'Multi']];
+// Order from the user's in-app prompt (2026-12-04): yellow (shoulders & arms) before orange (chest).
+const COLORS = [['var(--c-beine)', 'Legs & glutes'], ['var(--c-schulter)', 'Shoulders & arms'], ['var(--c-brust)', 'Chest'], ['var(--c-ruecken)', 'Back'], ['var(--c-bauch)', 'Abs & lower back'], ['var(--c-multi)', 'Multi']];
 const COLOR_NAME = Object.fromEntries(COLORS), colorRank = c => COLORS.findIndex(x => x[0] === c);
 const colorOf = id => G[M[id].g].c, gRank = id => Object.keys(G).indexOf(M[id].g);
 const byCode = (a, b) => M[a].code.localeCompare(M[b].code, 'en', { numeric: true }) || M[a].name.localeCompare(M[b].name);
@@ -2300,7 +2320,7 @@ function renderDehnen() {
         <button class="btn" data-act="ck-open">${ICON.camera} ${!ckToday ? 'Start' : CHECKS.every(c => D.checks[TODAY()].results[c.id]) ? 'Results' : 'Continue'}</button>
         ${ckL && !ckToday ? `<button class="linkbtn" data-act="ck-results">Last results</button>` : ''}
       </section>
-      ${mini('neu', doneStretches(TODAY(), s => s === 'neu').length ? '✓ Done today' : 'Fresh stretches', doneStretches(TODAY(), s => s === 'neu').length > 0, 'wallangel')}
+      ${mini('neu', doneStretches(TODAY(), s => s === 'neu').length ? '✓ Done today' : 'Fresh stretches', doneStretches(TODAY(), s => s === 'neu').length > 0, 'puppy')}
     </div>
     <section class="card rules">
       <h3>How to stretch</h3>
@@ -2604,11 +2624,11 @@ function renderGym() {
     'Band exercises: hit the top of the range in every set, then take the next band: light → medium → strong → strong + light → strong + medium (hold both bands together as one).',
     'Still too easy: grip the band shorter, wrap more of it around your hands.',
     'Dumbbells: log only the plates on one dumbbell (bar alone = 0). Top of the range in every set → one more pair of 1 kg plates (+2 kg). Max 12 kg on one dumbbell, 6 kg each with two; after that the app makes the reps slower instead.',
-    'One-arm row and press: left arm first, the right does the same reps, no more.',
+    'One-arm row and press: same reps on both sides.',
     'Push-ups: at the top of the range, add a band.',
     'Pull-ups: stop 1–2 reps before you fail. 8 in every set → lower slowly (3 s).',
   ] : [
-    '3 sets of 8–12 reps on one machine, then the next; abs and lower back 12–15.',
+    '3 sets of 8–12 reps on one machine (leg press: 4), then the next; abs and lower back 12–15.',
     'Hit 12 in every set, then go up one step next time.',
     'Rest 75 s between sets.',
     'Outlined machines are today’s plan. Any machine of the same colour counts: once a colour is done, the rest of it turns grey.',
