@@ -10,12 +10,13 @@
 // prompts/<exercise id>.json (change requests for Claude, typed on the set screen),
 // changes/<id>.json (the app's version history, written by Claude; the phone only reads them),
 // checks/<YYYY-MM-DD>.json (weekly flexibility check) with checks/<date>-<test>.jpg photos,
+// scans/<YYYY-MM-DD>.json (Vicoach body scans, written by Claude; the phone only reads them),
 // images/<machine id>.jpg (photos; the phone uploads new ones it took, like check photos, see getFile/onFile).
 //
 // Works in browsers and in Node 18+ (tests): needs fetch, crypto.subtle, TextEncoder, atob.
 (function (root) {
   'use strict';
-  const PATH_RE = /^(days|sessions|machines|settings|prompts|changes|checks)\/([^/]+)\.json$/;
+  const PATH_RE = /^(days|sessions|machines|settings|prompts|changes|checks|scans)\/([^/]+)\.json$/;
   const FILE_RE = /^(images|checks)\/[^/]+\.(jpe?g|png|webp)$/i; // marked with their full path, bytes from o.getFile
   const API = 'https://api.github.com/repos/';
 

@@ -403,6 +403,10 @@ textarea.field{display:block;resize:vertical;font-family:inherit;line-height:1.3
 .chip::before{content:"";width:12px;height:12px;border-radius:3px;background:var(--gc);flex:none}
 .chip.ok{color:var(--muted);border-style:dashed}
 .chip.pop{animation:cpop .6s cubic-bezier(.2,.9,.3,1.4)}
+.legs-first{font-size:14px;font-weight:700;border-left:4px solid var(--c-beine);padding:3px 0 3px 9px}
+.legask{display:flex;flex-direction:column;gap:8px;margin-top:14px;padding:14px;border:2px solid var(--c-beine);border-radius:var(--radius);background:var(--surface)}
+.legask b{font-size:17px}
+.legask p{margin:0;color:var(--muted);font-size:15px}
 .worth{display:flex;flex-direction:column;gap:5px}
 .worth .wl{display:flex;justify-content:space-between;gap:8px;font-size:13px;font-weight:700;font-variant-numeric:tabular-nums}
 .worth .wl span:last-child{color:var(--muted);font-weight:600}
@@ -536,6 +540,8 @@ details.tv summary{cursor:pointer;color:var(--accent);font-weight:700;font-size:
 .sm .v{font:700 24px/1 var(--display);margin-top:4px}
 .sm .d{font-size:12px;color:var(--muted);margin-top:2px}
 .sm .d.up{color:var(--good-ink)}
+.sm .d.down{color:var(--st-err)}
+.scan-plan{background:var(--surface2);border-radius:10px;padding:10px 12px;font-size:14px;margin:0 0 12px}
 .sm .chart{margin-top:4px}
 .heat-legend{display:flex;gap:6px;align-items:center;font-size:12px;color:var(--muted);margin-top:8px;flex-wrap:wrap}
 .heat-legend i{width:12px;height:12px;border-radius:3px;display:inline-block}
@@ -1225,7 +1231,7 @@ const plural = (n, one, many) => `${n} ${n === 1 ? one : many}`;
 // Switching sync off starts a fresh copy of what's on the device; switching it back on throws the copy away.
 const SYNC_OFF_KEY = 'dg.syncOff';
 // Set by tools/app-veroeffentlichen.sh on every publish (same value as VERSION in sw.js).
-const APP_VERSION = '2026-12-11.0927';
+const APP_VERSION = '2026-12-11.1937';
 const TEST = new URLSearchParams(location.search).has('test') || (() => { try { return localStorage.getItem(SYNC_OFF_KEY) === '1'; } catch { return false; } })();
 const LSP = TEST ? 'dgtest.' : 'dg.';
 const LS = {
@@ -1573,7 +1579,7 @@ const worthOf = s => s.worth || 1;
 const worthDoc = S => S.grid && worthModel(S).worth > 1 ? { worth: WORTH_X } : {};
 
 // ---------- Storage: on the phone first, then copied to GitHub (sync.js) ----------
-const COLLS = ['days', 'sessions', 'machines', 'settings', 'prompts', 'changes', 'checks'];
+const COLLS = ['days', 'sessions', 'machines', 'settings', 'prompts', 'changes', 'checks', 'scans'];
 const Store = {
   list(coll) {
     return LS.get('idx.' + coll, []).map(id => { const v = LS.get('doc.' + coll + '/' + id, null); return v && { ...v, id }; }).filter(Boolean);
@@ -1605,6 +1611,7 @@ function applyDoc(path, doc) {
   else if (coll === 'prompts') { if (doc) D.prompts[id] = doc; else delete D.prompts[id]; }
   else if (coll === 'changes') { if (doc) D.changes[id] = doc; else delete D.changes[id]; }
   else if (coll === 'checks') { if (doc) D.checks[id] = doc; else delete D.checks[id]; }
+  else if (coll === 'scans') { if (doc) D.scans[id] = doc; else delete D.scans[id]; }
   else if (coll === 'sessions') {
     D.sessions = D.sessions.filter(x => x.id !== id);
     if (doc && Array.isArray(doc.sets)) upsertSession({ ...doc, id });
@@ -1760,7 +1767,7 @@ const PV = {
 window.addEventListener('popstate', () => { if (!$('#pv').hidden) PV.hide(); });
 
 // In-memory data
-const D = { sessions: [], machines: {}, days: {}, settings: {}, prompts: {}, changes: {}, checks: {} };
+const D = { sessions: [], machines: {}, days: {}, settings: {}, prompts: {}, changes: {}, checks: {}, scans: {} };
 function loadAll() {
   const ses = Store.list('sessions'), mac = Store.list('machines'), days = Store.list('days');
   D.sessions = ses.filter(s => Array.isArray(s.sets)).sort((a, b) => String(b.startedAt).localeCompare(String(a.startedAt)));
@@ -1770,6 +1777,7 @@ function loadAll() {
   D.prompts = Object.fromEntries(Store.list('prompts').map(({ id, ...x }) => [id, x]));
   D.changes = Object.fromEntries(Store.list('changes').map(({ id, ...x }) => [id, x]));
   D.checks = Object.fromEntries(Store.list('checks').map(({ id, ...x }) => [id, x]));
+  D.scans = Object.fromEntries(Store.list('scans').map(({ id, ...x }) => [id, x]));
   D.days = Object.fromEntries(days.map(d => [d.id, { date: d.id, pullups: [], stretch: [], walk: false, ...d }]));
 }
 function dayDoc(k = TODAY()) { return D.days[k] || (D.days[k] = { date: k, pullups: [], stretch: [], walk: false }); }
@@ -3120,6 +3128,7 @@ const SS = {
   goView(view, ex = null, rest = 0) {
     const S = this.S; S.view = view; S.cur = ex;
     if (view !== 'grid') this.pending = null;
+    this.legAsk = false;
     S.restTotal = rest ? rest * 1000 : 0; S.restUntil = rest ? Date.now() + rest * 1000 : 0;
     this.draft = null; this.lastRest = null;
     this.saveLocal(); this.render(); window.scrollTo(0, 0); $('#session').scrollTop = 0;
@@ -3148,8 +3157,23 @@ const SS = {
       <span class="ti">${pic}</span><span class="tn">${h(m.name)}</span>
       <span class="tf"><span>${last}</span>${pips}</span></button>`;
   },
+  // Legs lag behind on every Vicoach scan (5 of 7 since October), and on short A days (2026-12-04, 12-09) leg curl and
+  // leg extension were the ones left out. Planned leg machines still open while the leg colour isn't done yet:
+  legsOpen(md) {
+    const x = md.colors.find(y => y.c === G.beine.c);
+    return x && x.d < x.q ? md.tiles.filter(t => t.rec && !t.extra && M[t.id].g === 'beine' && !t.full) : [];
+  },
+  // Finishing with legs open asks once (inline, no dialog): do one now, or finish anyway.
+  vLegAsk(open) {
+    const names = open.map(t => M[t.id].name), first = open[0];
+    return `<div class="legask" role="group" aria-label="Legs still open"><b>${h(names.join(' and '))} ${open.length > 1 ? 'are' : 'is'} still open</b>
+      <p>Legs are still your weakest part on the body scan (5 of 7), so they go first. Even one set helps.</p>
+      <button class="btn primary big" data-tile="${first.id}">Do ${h(M[first.id].name)} now</button>
+      <button class="btn block" data-act="gr-cool-anyway">Finish anyway</button></div>`;
+  },
   vGrid(md) {
     const S = this.S, p = this.pending, by = Object.fromEntries(md.tiles.map(t => [t.id, t]));
+    const open = this.legsOpen(md);
     // During the Tetris moment the tiles that are about to sink still sit where they were.
     const order = p ? [...p.order.filter(id => by[id]), ...md.tiles.map(t => t.id).filter(id => !p.order.includes(id))] : md.tiles.map(t => t.id);
     const clearing = new Set(p ? p.cleared : []), tiles = order.map(id => by[id]);
@@ -3158,11 +3182,12 @@ const SS = {
     const chips = md.colors.map(x => `<span class="chip${x.d >= x.q ? ' ok' : ''}${p && p.pop.includes(x.c) ? ' pop' : ''}" style="--gc:${x.c}">${x.name} ${x.d >= x.q ? '✓' : `${x.d}/${x.q}`}</span>`).join('');
     return `${this.restBanner('the next machine')}
       <div class="gr-head"><div class="eyebrow">Today · Plan ${S.plan}${S.test ? ' · Test week' : ''}</div><div class="chips">${chips}</div>
-        <div class="sub">Outlined = planned today. 3 sets on one machine, then the next. Any machine of the same colour counts.</div>${this.worthBar()}</div>
+        <div class="sub">Outlined = planned today. 3 sets on one machine, then the next. Any machine of the same colour counts.</div>
+        ${open.length ? `<div class="legs-first">Legs first: ${h(open.map(t => M[t.id].name).join(', '))}</div>` : ''}${this.worthBar()}</div>
       <div class="grid" id="grid">${top.map(t => this.tile(t, clearing.has(t.id))).join('')}
         ${low.length ? `<div class="tdiv">Done for today · tap one for an extra set</div>${low.map(t => this.tile(t)).join('')}` : ''}
         <button class="tile other" data-act="gr-other">${ICON.camera}<span>Other machine</span></button></div>
-      <button class="btn primary big" data-act="gr-cool">Cool-down &amp; finish</button>`;
+      ${this.legAsk && open.length ? this.vLegAsk(open) : '<button class="btn primary big" data-act="gr-cool">Cool-down &amp; finish</button>'}`;
   },
   // Bar: machines done today, from 0 to 1.5× the plan, with a mark where the plan is done (= 1 workout).
   worthBar() {
@@ -3564,6 +3589,47 @@ function kpi(label, value, unit, now, before, period) {
   const txt = before == null ? '' : d ? `${d > 0 ? '▲' : '▼'} ${num(Math.abs(d))} vs previous ${period}` : `Same as previous ${period}`;
   return `<div class="kpi"><div class="lbl">${label}</div><div class="val">${value}${unit ? `<small>${unit}</small>` : ''}</div>${txt ? `<div class="dl ${cls}">${txt}</div>` : ''}</div>`;
 }
+// Vicoach body scans: scans/<date>.json, from the gym's mescan (Claude copies them from vicoach.io; the phone only reads them).
+// About one scan a month, so this card shows every scan, not only the period picked on top.
+// good: which way is better (1 = up, -1 = down, 0 = neither) colours the change green or red.
+const SCAN_BODY = [['kg', 'Weight', ' kg', 0], ['muscleKg', 'Muscle mass', ' kg', 1], ['fatPct', 'Body fat', ' %', -1],
+  ['phase', 'Phase angle', '°', 1, 'Cell fitness: higher is better'], ['hrv', 'HRV', ' ms', 1, 'Recovery: higher is better'], ['pulse', 'Heart rate', ' bpm', -1]];
+const SCAN_SEG = [['armR', 'Right arm', 'armR'], ['armL', 'Left arm', 'armL'], ['legR', 'Right leg', 'legs'], ['legL', 'Left leg', 'legs'], ['torso', 'Torso', 'torso']];
+// Scan values as Vicoach shows them: one decimal, except whole-number ones (HRV, heart rate).
+const scanNum = (v, unit = '') => /ms|bpm/.test(unit) ? num(v) : v.toLocaleString('en-GB', { minimumFractionDigits: 1, maximumFractionDigits: 1 });
+const scanList = () => Object.entries(D.scans).map(([id, x]) => ({ ...x, date: x.date || id })).filter(x => x.kg != null).sort((a, b) => a.date.localeCompare(b.date));
+function scanCard(W) {
+  const list = scanList(), head = '<h3>Body scans</h3>';
+  if (!list.length) return `<section class="card">${head}<p class="empty">No Vicoach scans yet. They show up here after Claude has copied them from vicoach.io.</p></section>`;
+  const from = list[0].date, to = TODAY(), last = list[list.length - 1], prev = list[list.length - 2];
+  const cols = W >= 320 ? 2 : 1, sw = Math.floor((W - 12 * (cols - 1)) / cols);
+  const val = (s, key) => key.includes('.') ? key.split('.').reduce((o, k) => o == null ? o : o[k], s) : s[key];
+  const change = (a, b, unit, good, ref) => {
+    if (a == null || b == null) return '';
+    const d = Math.round((a - b) * 10) / 10, cls = !d || !good ? '' : d * good > 0 ? ' up' : ' down';
+    return `<div class="d${cls}">${d ? `${d > 0 ? '▲ +' : '▼ −'}${num(Math.abs(d))}${h(unit)}` : 'Same'} ${ref}</div>`;
+  };
+  const rows = [];
+  const multiple = (key, name, unit, good, sub = '') => {
+    const have = list.filter(s => val(s, key) != null); if (!have.length) return '';
+    const pts = have.map(s => ({ k: s.date, v: val(s, key), title: fmtDate(s.date), rows: [{ v: scanNum(val(s, key), unit) + unit, l: name.toLowerCase(), c: 'var(--viz-1)' }] }));
+    const v = val(last, key), p = prev && val(prev, key);
+    return `<div class="sm"><h4>${h(name)}</h4><div class="v">${v == null ? '–' : scanNum(v, unit) + h(unit)}</div>
+      ${prev ? change(v, p, unit, good, 'vs ' + fmtDM(prev.date)) : ''}${have.length > 2 ? change(v, pts[0].v, unit, good, 'since ' + fmtDM(pts[0].k)) : ''}${sub ? `<div class="d">${h(sub)}</div>` : ''}
+      ${lineChart({ id: 'scan-' + key.replace('.', '-'), W: sw, H: 84, pts, from, to, zero: false, small: true, label: name })}</div>`;
+  };
+  const grid = items => `<div class="multi" style="grid-template-columns:repeat(${cols},minmax(0,1fr))">${items.join('')}</div>`;
+  const rate = k => last.rate && last.rate[k] != null ? `Vicoach rating ${last.rate[k]} of 7` : '';
+  const f = v => v == null ? '–' : scanNum(v);
+  for (const s of list.slice().reverse()) rows.push([fmtDate(s.date), f(s.kg), f(s.fatPct), f(s.muscleKg), ...['torso', 'armR', 'armL', 'legR', 'legL'].map(k => f(s.seg && s.seg[k])), f(s.phase), s.hrv == null ? '–' : num(s.hrv), s.pulse == null ? '–' : num(s.pulse)]);
+  return `<section class="card">${head}
+    <p class="cap">Vicoach scans at the gym · ${plural(list.length, 'scan', 'scans')}, ${fmtDM(from)} – ${fmtDM(last.date)} · always all scans, whatever the period on top · green = the better way, red = the worse</p>
+    ${last.plan ? `<p class="scan-plan"><b>After the ${fmtDM(last.date)} scan:</b> ${h(last.plan)}</p>` : ''}
+    ${grid(SCAN_BODY.map(([k, n, u, g, sub]) => multiple(k, n, u, g, sub)))}
+    <h4 class="eyebrow" style="margin:18px 0 8px">Muscle by body part</h4>
+    ${grid(SCAN_SEG.map(([k, n, r]) => multiple('seg.' + k, n, ' kg', 1, rate(r))))}
+    ${tv(['Date', 'Weight', 'Fat %', 'Muscle', 'Torso', 'Arm R', 'Arm L', 'Leg R', 'Leg L', 'Phase °', 'HRV', 'Pulse'], rows, 'Weights and muscle in kg, HRV in ms, pulse in bpm.')}</section>`;
+}
 function renderStats() {
   const el = $('#tab-stats'); if (el.hidden) return;
   VT.tips = []; VT.lines = {}; hideTip();
@@ -3689,7 +3755,7 @@ function renderStats() {
     ${gymEx.length ? `<div class="multi" style="grid-template-columns:repeat(${cols},minmax(0,1fr))">${gymEx.map(ex => multiple(ex, true)).join('')}</div>` : ''}
     ${homeEx.length ? `${gymEx.length ? '<h4 class="eyebrow" style="margin:18px 0 8px">At home</h4>' : ''}<div class="multi" style="grid-template-columns:repeat(${cols},minmax(0,1fr))">${homeEx.map(ex => multiple(ex, false)).join('')}</div>` : ''}
     ${exRows.length ? tv(['Exercise', 'Date', 'Best'], exRows) : ''}</section>`;
-  el.innerHTML = range + kpis + workouts + stretch + pulls + maxes + volume + strength;
+  el.innerHTML = range + kpis + workouts + stretch + pulls + maxes + volume + strength + scanCard(W);
 }
 let statsResize = 0;
 window.addEventListener('resize', () => { clearTimeout(statsResize); statsResize = setTimeout(() => { if (tab === 'stats') renderStats(); }, 150); });
@@ -3772,7 +3838,8 @@ const ACT = {
   'warm-done': () => { SS.S.warmEnd = 0; SS.grid ? SS.goView('grid') : SS.go(1, 0); },
   'gr-back': () => SS.goView('grid', null, SS.restLeft()),
   'gr-other': () => PK.open(),
-  'gr-cool': () => SS.goView('cool'),
+  'gr-cool': () => { if (SS.legsOpen(GRID.model(SS.S)).length) { SS.legAsk = true; SS.render(); } else SS.goView('cool'); },
+  'gr-cool-anyway': () => SS.goView('cool'),
   'kg-': () => SS.bump('kg', -1), 'kg+': () => SS.bump('kg', 1),
   'reps-': () => SS.bump('reps', -1), 'reps+': () => SS.bump('reps', 1),
   'save-set': () => SS.saveSet(), 'undo-set': () => SS.undoSet(),
