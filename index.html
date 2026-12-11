@@ -1072,6 +1072,30 @@ const EX = {
       { view: 'back', hip: [120, 96], t: [-90, -90], n: -90, aR: { a: 72, b: -146 }, aL: { a: -102, b: 72 }, lR: { a: 88, b: 90 }, lL: { a: 92, b: 90 } },
     ],
   },
+  // Calf stretch at a wall: back leg straight with the heel down, front knee bent, hands on the wall.
+  wade: {
+    cycle: 6, side: 'R', props: () => P.post(200) + P.floor(),
+    frames: [
+      { hip: [120, 104], t: [-62, -62], n: -70, aR: { to: [197, 66] }, aL: { to: [197, 70] }, lR: { to: [86, 178], f: 0 }, lL: { to: [144, 178], bend: -1, f: 0 } },
+      { hip: [126, 107], t: [-58, -58], n: -66, aR: { to: [197, 66] }, aL: { to: [197, 70] }, lR: { to: [86, 178], f: 0 }, lL: { to: [149, 178], bend: -1, f: 0 } },
+    ],
+  },
+  // Overhead triceps: the right elbow points up, its hand drops behind the head, the left hand pushes the elbow.
+  trizeps: {
+    cycle: 6, side: 'R', props: () => P.floor(),
+    frames: [
+      { view: 'back', hip: [120, 96], t: [-90, -90], n: -90, aR: { a: -84, b: 110 }, aL: { to: 'elbR', bend: -1 }, lR: { a: 88, b: 90 }, lL: { a: 92, b: 90 } },
+      { view: 'back', hip: [120, 96], t: [-90, -90], n: -88, aR: { a: -90, b: 104 }, aL: { to: 'elbR', bend: -1 }, lR: { a: 88, b: 90 }, lL: { a: 92, b: 90 } },
+    ],
+  },
+  // Cross-body shoulder: the right arm straight across the chest, the left forearm pulls it in.
+  quer: {
+    cycle: 6, side: 'R', props: () => P.floor(),
+    frames: [
+      { view: 'front', hip: [120, 96], t: [-90, -90], n: -90, aR: { a: -2, b: -2 }, aL: { a: 60, b: -130 }, lR: { a: 94, b: 90 }, lL: { a: 86, b: 90 } },
+      { view: 'front', hip: [120, 96], t: [-90, -90], n: -84, aR: { a: 4, b: 4 }, aL: { a: 64, b: -128 }, lR: { a: 94, b: 90 }, lL: { a: 86, b: 90 } },
+    ],
+  },
   quadwand: {
     cycle: 6, side: 'R', props: () => P.post(166) + P.floor(),
     frames: [
@@ -1231,7 +1255,7 @@ const plural = (n, one, many) => `${n} ${n === 1 ? one : many}`;
 // Switching sync off starts a fresh copy of what's on the device; switching it back on throws the copy away.
 const SYNC_OFF_KEY = 'dg.syncOff';
 // Set by tools/app-veroeffentlichen.sh on every publish (same value as VERSION in sw.js).
-const APP_VERSION = '2026-12-11.1937';
+const APP_VERSION = '2026-12-11.1950';
 const TEST = new URLSearchParams(location.search).has('test') || (() => { try { return localStorage.getItem(SYNC_OFF_KEY) === '1'; } catch { return false; } })();
 const LSP = TEST ? 'dgtest.' : 'dg.';
 const LS = {
@@ -1299,6 +1323,10 @@ const STR = {
   puppy: { name: 'Puppy pose', cue: 'On all fours, walk your hands far forward. Hips stay above your knees, let your chest sink toward the floor. Arms long, breathe into your armpits.', q: 'puppy pose stretch' },
   couch: { name: 'Couch stretch', cue: 'Back knee on the floor close to a wall or sofa, its shin up against it; front foot flat. Squeeze your glutes and bring your upper body up slowly. Ribs down, no arching.', q: 'couch stretch hip flexor', sides: { L: 'Left knee down', R: 'Right knee down' } },
   deadbugslow: { name: 'Slow dead bug', cue: 'On your back, arms up, knees over your hips. Press your lower back into the floor, then slowly lower one arm and the opposite leg. Back stays down the whole time.', q: 'dead bug exercise slow', fig: 'deadbug' },
+  // Cool-down for what was trained (2026-12-11): calves, triceps, shoulders and upper back had no stretch yet.
+  wade: { name: 'Calf stretch at a wall', cue: 'Hands on the wall, one leg far back. Back leg straight, heel pressed to the floor, toes point forward. Lean into the wall until you feel the calf.', q: 'standing calf stretch wall', sides: { L: 'Left leg back', R: 'Right leg back' } },
+  trizeps: { name: 'Overhead triceps stretch', cue: 'Raise one arm, bend the elbow and let the hand drop behind your head. The other hand gently pushes the elbow back. Ribs down, don’t arch.', q: 'overhead triceps stretch', sides: { L: 'Left arm', R: 'Right arm' } },
+  quer: { name: 'Cross-body shoulder stretch', cue: 'Bring one straight arm across your chest at shoulder height. The other forearm pulls it closer. Shoulder stays down, away from your ear.', q: 'cross body shoulder stretch', sides: { L: 'Left arm', R: 'Right arm' } },
   squathold: { name: 'Deep squat hold', cue: 'Feet a little wider than your hips, sit deep between your heels. Elbows push your knees out, chest up. Heels stay down; hold a door frame if needed.', q: 'deep squat hold mobility' },
 };
 // sides: [left, right] in seconds, left first.
@@ -1314,9 +1342,8 @@ const SEQ = {
     { ex: 'neunzig', sides: [35, 35] }, { ex: 'schmetterling', dur: 40 }, { ex: 'hamstring', sides: [40, 40] },
     { ex: 'hueftbeuger', sides: [40, 40] }, { ex: 'buch', sides: [30, 30], reps: 5 }, { ex: 'nacken', sides: [30, 45] },
   ] },
-  cooloff: { title: 'Cool-down', sub: 'After the gym', steps: [
-    { ex: 'quadbosu', sides: [25, 25] }, { ex: 'latpfosten', dur: 50 }, { ex: 'brustoeffner', dur: 30 }, { ex: 'hueftbeuger', sides: [20, 20] },
-  ] },
+  // Built from the workout of today (coolSets); without one, the standard cool-down.
+  get cooloff() { const sets = coolSets(); return { title: 'Cool-down', sub: sets ? 'For today’s workout' : 'After the gym', steps: sets ? coolSteps(sets) : COOL_BASE }; },
   neu: { title: 'New to try', sub: 'Puppy pose, couch stretch, slow dead bug', steps: [
     { ex: 'puppy', dur: 45 }, { ex: 'couch', sides: [40, 40] }, { ex: 'deadbugslow', dur: 45, reps: 8 }, { ex: 'ragdoll', dur: 30 },
   ] },
@@ -1324,6 +1351,61 @@ const SEQ = {
     { ex: 'bwsstuhl', dur: 30, reps: 5 }, { ex: 'nacken', sides: [20, 30] }, { ex: 'kinn', dur: 24, reps: 8 }, { ex: 'brustoeffner', dur: 20 },
   ] },
 };
+// Cool-down that follows the workout (prompt 2026-12-11). Stretching after training does not ease soreness
+// (Cochrane review, Herbert 2011; meta-analysis, Afonso 2021), but warm muscles gain range of motion. So: stretch what
+// was trained, 10–30 s holds and about 60 s per muscle group (ACSM). Hip flexors and lats always come along: the
+// flexibility checks show an arched lower back and tight shoulders overhead.
+const COOL_BASE = [
+  { ex: 'quadbosu', sides: [25, 25] }, { ex: 'latpfosten', dur: 50 }, { ex: 'brustoeffner', dur: 30 }, { ex: 'hueftbeuger', sides: [20, 20] },
+];
+// Muscle → [stretch, what it is called]. Listed in the order they are done: standing first, then on the floor.
+const COOL_STR = {
+  calves: [{ ex: 'wade', sides: [30, 30] }, 'calves'], quads: [{ ex: 'quadbosu', sides: [30, 30] }, 'thighs'],
+  triceps: [{ ex: 'trizeps', sides: [30, 30] }, 'triceps'], shoulders: [{ ex: 'quer', sides: [30, 30] }, 'shoulders'],
+  upback: [{ ex: 'quer', sides: [30, 30] }, 'upper back'], chest: [{ ex: 'brustoeffner', dur: 40 }, 'chest'],
+  biceps: [{ ex: 'brustoeffner', dur: 40 }, 'biceps'], lats: [{ ex: 'latpfosten', dur: 50 }, 'lats'],
+  hipflex: [{ ex: 'hueftbeuger', sides: [30, 30] }, 'hip flexors'], glutes: [{ ex: 'neunzig', sides: [30, 30] }, 'glutes'],
+  adductors: [{ ex: 'schmetterling', dur: 45 }, 'inner thighs'], hams: [{ ex: 'hamstring', sides: [30, 30] }, 'hamstrings'],
+  oblique: [{ ex: 'buch', sides: [25, 25], reps: 5 }, 'obliques'], abs: [{ ex: 'katzekuh', dur: 40, reps: 6 }, 'abs'],
+  lowback: [{ ex: 'kind', dur: 45 }, 'lower back'],
+};
+const COOL_ALWAYS = ['hipflex', 'lats'], COOL_MAX = 6;
+// What an exercise works, to stretch afterwards: by id, then by FitInn id without its letter, then without its
+// number (bei3e → bei3 → bei), then by muscle group.
+const COOL_EX = {
+  bei1: 'quads', bei2: 'hams', bei3: 'quads glutes', bei4: 'calves', bei5: 'quads glutes',
+  g1: 'glutes', g2: 'adductors', g3: 'glutes hams',
+  bru3: 'chest', bru6: 'lats chest', bru10: 'lats chest', bru: 'chest triceps',
+  rue3: 'upback', rue4: 'lats biceps', rue5: 'lats biceps', rue6: 'lats', rue7: 'upback', rue: 'upback lats biceps', latkabel: 'lats biceps',
+  urue: 'lowback hams', sch3: 'shoulders', sch: 'shoulders triceps',
+  a1: 'biceps', a2: 'biceps', a3: 'triceps', a: 'biceps triceps', bau3: 'abs hipflex', bau6: 'oblique', bau: 'abs',
+  mulrow: 'upback lats biceps', mulface: 'upback', multri: 'triceps', bosu: 'quads glutes',
+  hsquat: 'quads glutes', bwsquat: 'quads glutes', dbgoblet: 'quads glutes', split: 'quads glutes hipflex', dbsplit: 'quads glutes hipflex',
+  rdl1: 'hams glutes', dbrdl1: 'hams glutes', bridge: 'glutes', puwide: 'lats biceps', pumed: 'lats biceps', punar: 'lats biceps',
+  pulldown: 'lats', hrow: 'upback lats', doorrow: 'upback lats', dbrow1: 'upback lats', pullapart: 'upback', ytraise: 'upback',
+  pushup: 'chest triceps', hpress: 'shoulders triceps', pike: 'shoulders triceps', dbpress1: 'shoulders triceps',
+  kneeraise: 'abs hipflex', legraise: 'abs hipflex', deadbug: 'abs', hcurl: 'biceps', htri: 'triceps',
+};
+const COOL_G = { beine: 'quads glutes', gesaess: 'glutes', brust: 'chest', ruecken: 'lats upback', urue: 'lowback', schulter: 'shoulders', arme: 'biceps triceps', bauch: 'abs' };
+const musclesOf = ex => (COOL_EX[ex] ?? COOL_EX[ex.replace(/[a-z]$/, '')] ?? COOL_EX[ex.replace(/\d.*$/, '')] ?? COOL_G[M[ex]?.g] ?? '').split(' ').filter(Boolean);
+// Muscles ranked by sets (the first muscle of an exercise counts 1, helpers ½); ties: legs first, they are the
+// weak spot on the body scan and the hamstrings are tight. Each stretch once, at most COOL_MAX, always-ones included.
+const COOL_TIE = ['hams', 'quads', 'glutes', 'calves', 'adductors', 'lats', 'chest', 'upback', 'shoulders', 'lowback', 'abs', 'oblique', 'triceps', 'biceps', 'hipflex'];
+function coolPick(sets) {
+  const n = {};
+  for (const x of sets) musclesOf(String(x.ex)).forEach((m, i) => { n[m] = (n[m] || 0) + (i ? 0.5 : 1); });
+  const ranked = Object.keys(n).sort((a, b) => n[b] - n[a] || COOL_TIE.indexOf(a) - COOL_TIE.indexOf(b)), pick = [];
+  for (const m of [...COOL_ALWAYS, ...ranked]) if (pick.length < COOL_MAX && !pick.some(p => COOL_STR[p][0].ex === COOL_STR[m][0].ex)) pick.push(m);
+  const order = Object.keys(COOL_STR);
+  return pick.sort((a, b) => order.indexOf(a) - order.indexOf(b));
+}
+const coolSteps = sets => coolPick(sets).map(m => ({ ...COOL_STR[m][0] }));
+// Sets the cool-down is built from: the workout open today, else today's last one. None: null.
+function coolSets() {
+  const cur = typeof SS !== 'undefined' && SS.S && SS.S.date === TODAY() && SS.S.sets.length ? SS.S.sets : null;
+  return cur || (D.sessions.find(x => x.date === TODAY() && x.sets.length) || {}).sets || null;
+}
+const coolFor = () => { const sets = coolSets(); return sets ? coolPick(sets).map(m => COOL_STR[m][1]).join(', ') : 'legs, lats, chest, hips'; };
 // Travel mode: no equipment at all. One setting on this device for stretching and home workouts.
 const KIT_NONE_STR = { hang: 'reach', hamstring: 'hamhands', handtuch: 'haende', quadbosu: 'quadwand', latpfosten: 'lattuer' };
 const kitNow = () => LS.get('kit', 'full');
@@ -1341,8 +1423,8 @@ function buildPhases(seq) {
 // Extra stretches after the cool-down: every stretch as a tile, coloured by body area, played one at a time.
 // A single-stretch run is saved like any routine, with seq 'x-<stretch>'.
 const STR_AREA = [
-  ['var(--c-beine)', 'Hips & legs', ['hueftbeuger', 'couch', 'neunzig', 'schmetterling', 'hamstring', 'hamhands', 'quadbosu', 'quadwand', 'squathold', 'ragdoll']],
-  ['var(--c-schulter)', 'Shoulders', ['hang', 'reach', 'wallangel', 'handtuch', 'haende', 'brustoeffner']],
+  ['var(--c-beine)', 'Hips & legs', ['hueftbeuger', 'couch', 'neunzig', 'schmetterling', 'hamstring', 'hamhands', 'quadbosu', 'quadwand', 'squathold', 'ragdoll', 'wade']],
+  ['var(--c-schulter)', 'Shoulders', ['hang', 'reach', 'wallangel', 'handtuch', 'haende', 'brustoeffner', 'quer', 'trizeps']],
   ['var(--c-ruecken)', 'Back & lats', ['latpfosten', 'lattuer', 'kind', 'puppy', 'bwsstuhl', 'buch', 'seitneige']],
   ['var(--c-bauch)', 'Spine & core', ['katzekuh', 'deadbugslow']],
   ['var(--c-multi)', 'Neck', ['nacken', 'kinn']],
@@ -2989,7 +3071,8 @@ const SS = {
   vCool() {
     return `${this.waiting()}<section class="card">
       <div class="eyebrow">To finish</div><h2 class="h2">Cool-down</h2>
-      <div class="sub">${fmtMin(seqSeconds('cooloff'))} · legs, lats, chest, hips</div>
+      <div class="sub">${fmtMin(seqSeconds('cooloff'))} · ${coolFor()}</div>
+      ${coolSets() ? '<p class="muted">Picked for what you trained today, plus hip flexors and lats.</p>' : ''}
       <div class="thumbs">${[...new Set(seqOf('cooloff').steps.map(s => s.ex))].map(x => `<div class="thumb">${figSVG(figOf(x), 1, false)}</div>`).join('')}</div>
       <button class="btn primary big" data-act="cool-start">${ICON.play} Start cool-down</button>
       <button class="btn block" data-act="cool-skip">Skip</button>
