@@ -403,6 +403,16 @@ textarea.field{display:block;resize:vertical;font-family:inherit;line-height:1.3
 .chip::before{content:"";width:12px;height:12px;border-radius:3px;background:var(--gc);flex:none}
 .chip.ok{color:var(--muted);border-style:dashed}
 .chip.pop{animation:cpop .6s cubic-bezier(.2,.9,.3,1.4)}
+.worth{display:flex;flex-direction:column;gap:5px}
+.worth .wl{display:flex;justify-content:space-between;gap:8px;font-size:13px;font-weight:700;font-variant-numeric:tabular-nums}
+.worth .wl span:last-child{color:var(--muted);font-weight:600}
+.worth.on .wl span:last-child{color:var(--accent)}
+.worth .wb{position:relative;height:10px;border-radius:999px;background:var(--surface2);border:1px solid var(--line)}
+.worth .wb b{position:absolute;inset:0 auto 0 0;border-radius:999px;background:var(--accent);transition:width .4s}
+.worth .wb i{position:absolute;top:-4px;bottom:-4px;width:2px;background:var(--text);opacity:.55}
+.worth .wt{position:relative;height:14px;font-size:11px;color:var(--muted)}
+.worth .wt span{position:absolute;transform:translateX(-50%);white-space:nowrap}
+.worth .wt span:last-child{transform:translateX(-100%)}
 @keyframes cpop{0%{transform:scale(1)}40%{transform:scale(1.18)}100%{transform:scale(1)}}
 .grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;padding:3px}
 @media (min-width:480px){.grid{grid-template-columns:repeat(4,minmax(0,1fr))}}
@@ -421,6 +431,7 @@ textarea.field{display:block;resize:vertical;font-family:inherit;line-height:1.3
 .pips{display:inline-flex;gap:3px}
 .pips i{width:7px;height:7px;border-radius:50%;background:var(--line)}
 .pips i.on{background:var(--accent)}
+.tile.st .ti{aspect-ratio:1/1}
 .tile.other{border-style:dashed;justify-content:center;align-items:center;gap:6px;color:var(--muted);font-weight:700;font-size:13px}
 .tile.other svg{width:26px;height:26px}
 .tdiv{grid-column:1/-1;font-size:12px;font-weight:700;color:var(--muted);text-transform:uppercase;letter-spacing:.07em;padding:12px 0 0;border-top:1px solid var(--line);margin-top:4px}
@@ -1214,7 +1225,7 @@ const plural = (n, one, many) => `${n} ${n === 1 ? one : many}`;
 // Switching sync off starts a fresh copy of what's on the device; switching it back on throws the copy away.
 const SYNC_OFF_KEY = 'dg.syncOff';
 // Set by tools/app-veroeffentlichen.sh on every publish (same value as VERSION in sw.js).
-const APP_VERSION = '2026-12-10.1054';
+const APP_VERSION = '2026-12-11.0927';
 const TEST = new URLSearchParams(location.search).has('test') || (() => { try { return localStorage.getItem(SYNC_OFF_KEY) === '1'; } catch { return false; } })();
 const LSP = TEST ? 'dgtest.' : 'dg.';
 const LS = {
@@ -1320,6 +1331,24 @@ function buildPhases(seq) {
     else out.push({ ex: st.ex, dur: st.dur, reps: st.reps, prep: st.ex === 'pause' ? 0 : 5, step: si });
   });
   return out;
+}
+// Extra stretches after the cool-down: every stretch as a tile, coloured by body area, played one at a time.
+// A single-stretch run is saved like any routine, with seq 'x-<stretch>'.
+const STR_AREA = [
+  ['var(--c-beine)', 'Hips & legs', ['hueftbeuger', 'couch', 'neunzig', 'schmetterling', 'hamstring', 'hamhands', 'quadbosu', 'quadwand', 'squathold', 'ragdoll']],
+  ['var(--c-schulter)', 'Shoulders', ['hang', 'reach', 'wallangel', 'handtuch', 'haende', 'brustoeffner']],
+  ['var(--c-ruecken)', 'Back & lats', ['latpfosten', 'lattuer', 'kind', 'puppy', 'bwsstuhl', 'buch', 'seitneige']],
+  ['var(--c-bauch)', 'Spine & core', ['katzekuh', 'deadbugslow']],
+  ['var(--c-multi)', 'Neck', ['nacken', 'kinn']],
+];
+// Duration: as in the first routine that uses the stretch, else 40 s (both sides for one-sided ones).
+function oneSeq(ex) {
+  const id = 'x-' + ex;
+  if (!SEQ[id]) {
+    const st = Object.values(SEQ).flatMap(q => q.steps).find(x => x.ex === ex) || (STR[ex].sides ? { ex, sides: [40, 40] } : { ex, dur: 40 });
+    SEQ[id] = { title: STR[ex].name, sub: 'Extra stretch', steps: [st] };
+  }
+  return id;
 }
 const seqSeconds = id => buildPhases(seqOf(id)).reduce((s, p) => s + p.dur + p.prep, 0);
 function stepDur(st) {
@@ -1532,6 +1561,16 @@ const GRID = {
     return { tiles, today, colors, progress: q ? d / q : 0 };
   },
 };
+// A gym workout counts as 1.5 workouts once 1.5× the planned number of machines are done (all sets): for weeks with
+// only two workouts instead of three. Every finished machine fills the bar; no button. Stored as worth: 1.5 on the session.
+const WORTH_X = 1.5;
+function worthModel(S) {
+  const md = GRID.model(S), plan = md.colors.reduce((a, x) => a + x.q, 0), done = md.tiles.filter(t => t.full).length;
+  const at = Math.ceil(plan * WORTH_X);
+  return { plan, done, at, worth: plan && done >= at ? WORTH_X : 1 };
+}
+const worthOf = s => s.worth || 1;
+const worthDoc = S => S.grid && worthModel(S).worth > 1 ? { worth: WORTH_X } : {};
 
 // ---------- Storage: on the phone first, then copied to GitHub (sync.js) ----------
 const COLLS = ['days', 'sessions', 'machines', 'settings', 'prompts', 'changes', 'checks'];
@@ -2580,7 +2619,7 @@ function renderGym() {
   const resumable = !!(cur && !cur.endedAt && Date.now() - Date.parse(cur.startedAt) < 8 * 3600e3);
   const pl = resumable ? (cur.place === 'home' ? 'home' : 'gym') : place, home = pl === 'home';
   const all = logged(), next = nextPlan(pl), plan = resumable ? cur.plan : (gymSel || next);
-  const rv = raves(), wk = weekKeys(), wkCount = all.filter(s => s.date >= wk[0]).length + rv.filter(r => r.date >= wk[0]).length;
+  const rv = raves(), wk = weekKeys(), wkCount = all.filter(s => s.date >= wk[0]).reduce((a, s) => a + worthOf(s), 0) + rv.filter(r => r.date >= wk[0]).length;
   const walkDay = wk.find(k => D.days[k]?.walk);
   const gymCount = gymLogged().length, test = !home && gymCount < 3;
   const lastDate = [all[0]?.date, rv[0]?.date].filter(Boolean).sort().pop(), raved = rv[0] && rv[0].date === lastDate;
@@ -2611,7 +2650,7 @@ function renderGym() {
       <ul><li>Logged ${fmtDate(dkey(new Date(r.at)))}, ${hhmm(r.at)}</li></ul><button class="linkbtn" data-act="rave-del" data-day="${r.date}" data-at="${h(r.at)}">Delete this rave</button></details>`;
     const mins = s.endedAt ? Math.round((Date.parse(s.endedAt) - Date.parse(s.startedAt)) / 60000) : null;
     const by = {}; s.sets.forEach(x => (by[x.ex] = by[x.ex] || []).push(x));
-    return `<details class="hist"><summary><span>${fmtDate(s.date)} · ${h(planName(s))}${s.test ? ' · Test' : ''}${s.studio && s.studio !== usualStudio() ? ' · ' + h(studioName(s.studio)) : ''}</span><span>${mins ? mins + ' min · ' : ''}${plural(s.sets.length, 'set', 'sets')}</span></summary>
+    return `<details class="hist"><summary><span>${fmtDate(s.date)} · ${h(planName(s))}${s.test ? ' · Test' : ''}${s.worth ? ' · counts ×' + num(s.worth) : ''}${s.studio && s.studio !== usualStudio() ? ' · ' + h(studioName(s.studio)) : ''}</span><span>${mins ? mins + ' min · ' : ''}${plural(s.sets.length, 'set', 'sets')}</span></summary>
       <ul>${Object.entries(by).map(([ex, sets]) => `<li><b>${h(M[ex]?.name || ex)}</b> ${setsText(sets)}</li>`).join('')}</ul></details>`;
   }).join('');
   const rules = bare ? [
@@ -2639,7 +2678,7 @@ function renderGym() {
     ${studioRow}
     ${home && !resumable ? kitSeg() : ''}
     <div class="stats">
-      <div class="stat"><b>${wkCount}/3</b><span>Workouts this week</span></div>
+      <div class="stat"><b>${num(wkCount)}/3</b><span>Workouts this week</span></div>
       <button class="stat${walkDay ? ' on' : ''}" data-act="walk"><b>${walkDay ? '✓' : '+'}</b><span>${walkDay ? 'Walk ' + (walkDay === TODAY() ? 'today' : WD[parseKey(walkDay).getDay()]) : 'Walk 30–40 min'}</span></button>
       <div class="stat"><b>${all.length + rv.length}</b><span>Workouts total</span></div>
     </div>
@@ -2743,7 +2782,7 @@ const SS = {
   saveLocal() { LS.set('cur', this.S); },
   saveRemote() {
     const S = this.S; if (!S.sets.length) return;
-    const doc = { date: S.date, plan: S.plan, place: S.place || 'gym', ...(S.studio ? { studio: S.studio } : {}), startedAt: S.startedAt, endedAt: S.endedAt, sets: S.sets, subs: S.subs, test: S.test, cooled: !!S.cooled, skipExtra: !!S.skipExtra, ...(S.kit ? { kit: S.kit } : {}), ...(S.cardio ? { cardio: S.cardio, cardioI: S.cardioI } : {}) };
+    const doc = { date: S.date, plan: S.plan, place: S.place || 'gym', ...(S.studio ? { studio: S.studio } : {}), startedAt: S.startedAt, endedAt: S.endedAt, sets: S.sets, subs: S.subs, test: S.test, cooled: !!S.cooled, skipExtra: !!S.skipExtra, ...(S.kit ? { kit: S.kit } : {}), ...(S.cardio ? { cardio: S.cardio, cardioI: S.cardioI } : {}), ...worthDoc(S) };
     Store.put('sessions/' + S.id, doc);
     upsertSession({ ...clone(doc), id: S.id });
   },
@@ -2948,6 +2987,19 @@ const SS = {
       <button class="btn block" data-act="cool-skip">Skip</button>
     </section>`;
   },
+  // Extra stretches, as a grid like the machines: open ones first, the ones done today sink below a divider.
+  vMoreStretch() {
+    const done = new Set(doneStretches(TODAY(), q => q.startsWith('x-')).map(x => String(x.seq).slice(2)));
+    const none = kitNow() === 'none', tiles = STR_AREA.flatMap(([c, area, l]) => l.filter(ex => STR[ex] && (none ? !KIT_NONE_STR[ex] : !Object.values(KIT_NONE_STR).includes(ex))).map(ex => ({ ex, c, area })));
+    const tile = t => { const sec = buildPhases(seqOf(oneSeq(t.ex))).reduce((a, p) => a + p.dur, 0), ok = done.has(t.ex);
+      return `<button class="tile st${ok ? ' full' : ''}" data-xstr="${t.ex}" style="--gc:${t.c}" aria-label="${h(STR[t.ex].name)}, ${t.area}${ok ? ', done today' : ''}">
+        <span class="tb"><span>${t.area}</span>${ok ? '<em>✓</em>' : ''}</span><span class="ti">${figSVG(figOf(t.ex), 1, false)}</span>
+        <span class="tn">${h(STR[t.ex].name)}</span><span class="tf"><span>${sec} s</span></span></button>`; };
+    const open = tiles.filter(t => !done.has(t.ex)), fin = tiles.filter(t => done.has(t.ex));
+    return `<section class="card"><div class="eyebrow">If you like</div><h2 class="h2">More stretches</h2>
+      <div class="sub">Tap one to stretch it now. Same colour = same body area.</div>
+      <div class="grid">${open.map(tile).join('')}${fin.length ? `<div class="tdiv">Done today · tap to repeat</div>${fin.map(tile).join('')}` : ''}</div></section>`;
+  },
   vDone() {
     const S = this.S;
     if (!S.endedAt) { S.endedAt = new Date().toISOString(); this.saveRemote(); LS.set('cur', null); }
@@ -2957,11 +3009,11 @@ const SS = {
     const amount = home ? `${S.sets.reduce((s, x) => s + x.reps, 0)} reps` : `${num(S.sets.reduce((s, x) => s + x.kg * x.reps, 0))} kg moved`;
     return `<section class="card">
       <div class="eyebrow ok">✓ Saved</div><h2 class="h2">Workout done</h2>
-      <div class="sub">${mins} min · ${plural(S.sets.length, 'set', 'sets')} · ${amount}${S.cooled ? ' · cool-down ✓' : ''}</div>
+      <div class="sub">${mins} min · ${plural(S.sets.length, 'set', 'sets')} · ${amount}${S.cooled ? ' · cool-down ✓' : ''}${S.grid && worthModel(S).worth > 1 ? ' · <b>counts as 1.5 workouts</b>' : ''}</div>
       <ul class="sumlist">${Object.entries(by).map(([ex, sets]) => `<li><span>${h(M[ex].name)}</span><span>${setsText(sets)}</span></li>`).join('') || '<li><span>No sets logged</span><span></span></li>'}</ul>
       <div class="note">Next time: ${home ? 'Home' : 'plan'} ${S.plan === 'A' ? 'B' : 'A'}, with a rest day in between.</div>
       <button class="btn primary big" data-act="ss-close">Close</button>
-    </section>`;
+    </section>${S.cooled ? this.vMoreStretch() : ''}`;
   },
   readDraft() {
     const kg = parseFloat(String($('#in-kg')?.value ?? '').replace(',', '.'));
@@ -3106,11 +3158,20 @@ const SS = {
     const chips = md.colors.map(x => `<span class="chip${x.d >= x.q ? ' ok' : ''}${p && p.pop.includes(x.c) ? ' pop' : ''}" style="--gc:${x.c}">${x.name} ${x.d >= x.q ? '✓' : `${x.d}/${x.q}`}</span>`).join('');
     return `${this.restBanner('the next machine')}
       <div class="gr-head"><div class="eyebrow">Today · Plan ${S.plan}${S.test ? ' · Test week' : ''}</div><div class="chips">${chips}</div>
-        <div class="sub">Outlined = planned today. 3 sets on one machine, then the next. Any machine of the same colour counts.</div></div>
+        <div class="sub">Outlined = planned today. 3 sets on one machine, then the next. Any machine of the same colour counts.</div>${this.worthBar()}</div>
       <div class="grid" id="grid">${top.map(t => this.tile(t, clearing.has(t.id))).join('')}
         ${low.length ? `<div class="tdiv">Done for today · tap one for an extra set</div>${low.map(t => this.tile(t)).join('')}` : ''}
         <button class="tile other" data-act="gr-other">${ICON.camera}<span>Other machine</span></button></div>
       <button class="btn primary big" data-act="gr-cool">Cool-down &amp; finish</button>`;
+  },
+  // Bar: machines done today, from 0 to 1.5× the plan, with a mark where the plan is done (= 1 workout).
+  worthBar() {
+    const w = worthModel(this.S); if (!w.plan) return '';
+    const pc = v => (100 * Math.min(v, w.at) / w.at).toFixed(1), on = w.worth > 1;
+    return `<div class="worth${on ? ' on' : ''}" role="img" aria-label="${w.done} of ${w.at} machines done. ${on ? 'Counts as 1.5 workouts.' : `At ${w.at} machines this workout counts as 1.5.`}">
+      <div class="wl"><span>Worth ${on ? '1.5 workouts' : w.done >= w.plan ? '1 workout' : 'so far: ' + w.done + ' machines'}</span><span>${on ? '✓ ×1.5' : `${w.at - w.done} more → ×1.5`}</span></div>
+      <div class="wb"><b style="width:${pc(w.done)}%"></b><i style="left:${pc(w.plan)}%"></i></div>
+      <div class="wt"><span style="left:${pc(w.plan)}%">1 · ${w.plan}</span><span style="left:100%">1.5 · ${w.at}</span></div></div>`;
   },
   saveSetGrid() {
     const S = this.S, exId = S.cur, d = this.readDraft();
@@ -3178,7 +3239,7 @@ function closeOpenSession() {
   const c = LS.get('cur', null);
   if (c && c.sets.length && !c.endedAt) {
     c.endedAt = c.sets[c.sets.length - 1].at;
-    const doc = { date: c.date, plan: c.plan, place: c.place || 'gym', ...(c.studio ? { studio: c.studio } : {}), startedAt: c.startedAt, endedAt: c.endedAt, sets: c.sets, subs: c.subs, test: c.test, cooled: !!c.cooled, skipExtra: !!c.skipExtra, ...(c.kit ? { kit: c.kit } : {}) };
+    const doc = { date: c.date, plan: c.plan, place: c.place || 'gym', ...(c.studio ? { studio: c.studio } : {}), startedAt: c.startedAt, endedAt: c.endedAt, sets: c.sets, subs: c.subs, test: c.test, cooled: !!c.cooled, skipExtra: !!c.skipExtra, ...(c.kit ? { kit: c.kit } : {}), ...worthDoc(c) };
     Store.put('sessions/' + c.id, doc); upsertSession({ ...clone(doc), id: c.id });
   }
   LS.set('cur', null);
@@ -3515,7 +3576,7 @@ function renderStats() {
   const ses = logged().filter(s => inR(s.date)).sort((a, b) => a.startedAt.localeCompare(b.startedAt)), pses = logged().filter(s => inP(s.date));
   const isGym = s => s.place !== 'home';
   const rvs = raves().filter(r => inR(r.date)), prvs = raves().filter(r => inP(r.date)), rvH = rvs.reduce((a, r) => a + r.h, 0);
-  const nW = ses.length + rvs.length;
+  const wsum = l => l.reduce((a, s) => a + worthOf(s), 0), nW = wsum(ses) + rvs.length;
   const dayKeys = Object.keys(D.days);
   const stretchDays = f => dayKeys.filter(k => f(k) && doneStretches(k, () => true).length).length;
   const sum = (f, keys) => keys.reduce((a, k) => a + f(k), 0);
@@ -3527,7 +3588,7 @@ function renderStats() {
   const avgWeeks = Math.max(1, Math.round((parseKey(to) - parseKey(first > from ? dkey(mondayOf(parseKey(first))) : from)) / 864e5 + 1) / 7);
   const range = `<div class="seg wide range" role="group" aria-label="Period">${RANGES.map(([k, t]) => `<button data-range="${k}" aria-pressed="${k === sel}">${t}</button>`).join('')}</div>`;
   const kpis = `<div class="kpis">
-    ${kpi('Workouts', nW, '', nW, hasPrev ? pses.length + prvs.length : null, period)}
+    ${kpi('Workouts', nW, '', nW, hasPrev ? wsum(pses) + prvs.length : null, period)}
     ${kpi('Days with stretching', stretchDays(inR), `of ${days.length}`, stretchDays(inR), hasPrev ? stretchDays(inP) : null, period)}
     ${kpi('Pull-ups', sum(allPull, days).toLocaleString('en-GB'), '', sum(allPull, days), hasPrev ? sum(allPull, pDays) : null, period)}
     ${kpi('Walks', walks(inR), '', walks(inR), hasPrev ? walks(inP) : null, period)}
@@ -3535,7 +3596,7 @@ function renderStats() {
   // Workouts per week, gym, home and raves stacked, against the goal of 3.
   const wk = Array.from({ length: weeks }, (_, i) => dkey(addDays(start, 7 * i)));
   const per = wk.map(() => [0, 0, 0]), perH = wk.map(() => 0);
-  for (const s of ses) per[weekIdx(s.date, start)][isGym(s) ? 0 : 1]++;
+  for (const s of ses) per[weekIdx(s.date, start)][isGym(s) ? 0 : 1] += worthOf(s);
   for (const r of rvs) { const i = weekIdx(r.date, start); per[i][2]++; perH[i] += r.h; }
   const SER = [{ name: 'Gym', c: 'var(--viz-1)' }, { name: 'Home', c: 'var(--viz-2)' }, { name: 'Rave', c: 'var(--viz-3)' }];
   const wkTitle = (k, i) => i === weeks - 1 ? 'This week' : 'Week of ' + fmtDM(k);
@@ -3543,7 +3604,7 @@ function renderStats() {
     <p class="cap">${nW ? `${num(nW / avgWeeks)} a week on average${first > from ? ' since ' + fmtDM(first) : ''} · goal 3${rvs.length ? ` · ${plural(rvs.length, 'rave', 'raves')}, ${hrs(rvH)} dancing` : ''}` : 'No workouts in this period yet.'}</p>
     ${legend([['Gym', 'var(--viz-1)'], ['Home', 'var(--viz-2)'], ['Rave', 'var(--viz-3)'], ['Goal 3 a week', null, true]])}
     ${colChart({ W, cols: wk.map((k, i) => ({ x: fmtDM(k), vals: per[i], title: wkTitle(k, i) + (perH[i] ? ` · ${hrs(perH[i])} dancing` : '') })), series: SER, goal: 3, label: 'workouts' })}
-    ${tv(['Week of', 'Gym', 'Home', 'Rave', 'Dancing (h)', 'Total'], wk.map((k, i) => [fmtDM(k), per[i][0], per[i][1], per[i][2], num(perH[i]), per[i][0] + per[i][1] + per[i][2]]).reverse())}</section>`;
+    ${tv(['Week of', 'Gym', 'Home', 'Rave', 'Dancing (h)', 'Total'], wk.map((k, i) => [fmtDM(k), num(per[i][0]), num(per[i][1]), per[i][2], num(perH[i]), num(per[i][0] + per[i][1] + per[i][2])]).reverse())}</section>`;
   // Stretching: a calendar, one square per day, darker = more sessions.
   const kinds = k => { const l = doneStretches(k, () => true); return { all: l.length, morning: l.filter(x => String(x.seq).startsWith('morgen')).length, cool: l.filter(x => x.seq === 'cooloff').length, desk: l.filter(x => x.seq === 'schreibtisch').length }; };
   const gap = 2, padL = 30, padT = 16, cs = Math.max(4, Math.min(26, Math.floor((W - padL) / weeks) - gap)), HH = padT + 7 * (cs + gap);
@@ -3768,7 +3829,7 @@ function fillPrompts() {
 }
 document.addEventListener('click', e => {
   if (e.target.id === 'pv-img') return PV.zoom(e);
-  const t = e.target.closest('[data-act],[data-play],[data-variant],[data-pull],[data-tab],[data-plan],[data-alt],[data-place],[data-band],[data-photo],[data-pick],[data-pkg],[data-now],[data-studio],[data-range],[data-grip],[data-tile],[data-cardio],[data-kit]');
+  const t = e.target.closest('[data-act],[data-play],[data-variant],[data-pull],[data-tab],[data-plan],[data-alt],[data-place],[data-band],[data-photo],[data-pick],[data-pkg],[data-now],[data-studio],[data-range],[data-grip],[data-tile],[data-cardio],[data-kit],[data-xstr]');
   if (!t || t.disabled) return;
   const d = t.dataset;
   if (d.tab) return setTab(d.tab);
@@ -3786,6 +3847,7 @@ document.addEventListener('click', e => {
   if (d.pkg) return PK.setG(d.pkg);
   if (d.now) return SS.now(d.now);
   if (d.tile) return SS.pickMachine(d.tile);
+  if (d.xstr) { PL.open(oneSeq(d.xstr), 'gym'); PL.start(); return; }
   if (d.cardio) { SS.S.cardio = d.cardio; SS.saveLocal(); SS.saveRemote(); return SS.render(); }
   if (d.studio) return STD.pick(d.studio);
   if (d.range) { LS.set('statsRange', d.range); return renderStats(); }
