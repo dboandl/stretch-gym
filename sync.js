@@ -55,7 +55,7 @@
       walk: !!(local.walk || remote.walk) };
     const walkAt = local.walkAt || remote.walkAt;
     if (out.walk && walkAt) out.walkAt = walkAt; else delete out.walkAt;
-    if (local.raves || remote.raves) out.raves = union(local.raves, remote.raves, x => x.at);
+    for (const k of ['raves', 'boulders']) if (local[k] || remote[k]) out[k] = union(local[k], remote[k], x => x.at);
     return out;
   }
 
