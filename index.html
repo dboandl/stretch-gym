@@ -22,6 +22,7 @@
   --fig-near:#1B1F1D;--fig-far:#A3ABA6;--fig-floor:#C9CEC9;--fig-prop:#9AA39E;--fig-mat:#E9ECE7;--fig-mat-line:#D3D8D2;
   --c-beine:#2BB5A0;--c-brust:#F28C28;--c-ruecken:#6FA8DC;--c-schulter:#F2E33A;--c-bauch:#EF5B5B;--c-multi:#C9CCCF;
   --st-wait:#B86E00;--st-err:#C43B3B;
+  --mu-body:#E6E9E4;--mu-0:#BFC5C0;--mu-1:#F08A3C;--mu-2:#F2C12E;--mu-3:#A6D05E;--mu-4:#2E9E52;
   --radius:14px;
   --display:'Barlow Condensed','Arial Narrow',sans-serif;
   --body:'Atkinson Hyperlegible',system-ui,-apple-system,sans-serif;
@@ -32,6 +33,7 @@
     --bg:#151817;--surface:#1F2321;--surface2:#262B29;--ink:#EEF1EE;--muted:#9AA39E;--line:#2E3431;
     --accent:#3CC9B0;--accent-ink:#0B1A17;--accent-soft:#1C3631;--warn-soft:#3A2A17;--warn-line:#6B4A22;
     --fig-near:#EEF1EE;--fig-far:#6B746F;--fig-floor:#3A403D;--fig-prop:#6B746F;--fig-mat:#262B29;--fig-mat-line:#363C39;--st-wait:#F0A443;--st-err:#F27878;
+    --mu-body:#2C312F;--mu-0:#4A524E;--mu-1:#E5782E;--mu-2:#E3B425;--mu-3:#94C452;--mu-4:#3DB867;
     color-scheme:dark;
   }
 }
@@ -39,6 +41,7 @@
   --bg:#151817;--surface:#1F2321;--surface2:#262B29;--ink:#EEF1EE;--muted:#9AA39E;--line:#2E3431;
   --accent:#3CC9B0;--accent-ink:#0B1A17;--accent-soft:#1C3631;--warn-soft:#3A2A17;--warn-line:#6B4A22;
   --fig-near:#EEF1EE;--fig-far:#6B746F;--fig-floor:#3A403D;--fig-prop:#6B746F;--fig-mat:#262B29;--fig-mat-line:#363C39;--st-wait:#F0A443;--st-err:#F27878;
+    --mu-body:#2C312F;--mu-0:#4A524E;--mu-1:#E5782E;--mu-2:#E3B425;--mu-3:#94C452;--mu-4:#3DB867;
   color-scheme:dark;
 }
 *{box-sizing:border-box}
@@ -399,6 +402,18 @@ textarea.field{display:block;resize:vertical;font-family:inherit;line-height:1.3
 .waitbar .btn{flex:none}
 /* Gym grid: every machine by colour; today's are outlined, done or "enough" ones sink to the bottom */
 .gr-head{display:flex;flex-direction:column;gap:8px}
+.bmap{display:flex;gap:12px;align-items:center;margin:0;padding:10px 12px;border:1px solid var(--line);border-radius:var(--radius);background:var(--surface)}
+.bm-figs{display:flex;gap:4px;flex:none}
+.bm-figs div{display:flex;flex-direction:column;align-items:center;font-size:11px;color:var(--muted)}
+.bm-figs svg{width:64px;height:auto;display:block}
+.bm-figs path,.bm-figs ellipse{stroke:var(--surface);stroke-width:1.1;stroke-linejoin:round}
+.bm-txt{display:flex;flex-direction:column;gap:6px;min-width:0;font-size:13px;color:var(--muted)}
+.bm-txt b{color:var(--ink);font-size:14px}
+.bm-key{display:flex;align-items:center;gap:3px;flex-wrap:wrap}
+.bm-key i{width:14px;height:10px;border-radius:2px;flex:none}
+.bm-key i.n{margin-right:3px}
+.bm-key span{margin:0 4px 0 2px}
+.sumlist + .bmap{margin-top:12px}
 .chips{display:flex;flex-wrap:wrap;gap:6px}
 .chip{display:inline-flex;align-items:center;gap:6px;border:1px solid var(--line);border-radius:999px;padding:4px 10px 4px 7px;font-size:13px;font-weight:700;background:var(--surface);font-variant-numeric:tabular-nums}
 .chip::before{content:"";width:12px;height:12px;border-radius:3px;background:var(--gc);flex:none}
@@ -1289,7 +1304,7 @@ const plural = (n, one, many) => `${n} ${n === 1 ? one : many}`;
 // Switching sync off starts a fresh copy of what's on the device; switching it back on throws the copy away.
 const SYNC_OFF_KEY = 'dg.syncOff';
 // Set by tools/app-veroeffentlichen.sh on every publish (same value as VERSION in sw.js).
-const APP_VERSION = '2026-12-20.1825';
+const APP_VERSION = '2026-12-20.1835';
 const TEST = new URLSearchParams(location.search).has('test') || (() => { try { return localStorage.getItem(SYNC_OFF_KEY) === '1'; } catch { return false; } })();
 const LSP = TEST ? 'dgtest.' : 'dg.';
 const LS = {
@@ -1442,6 +1457,58 @@ function coolPick(sets) {
   return pick.sort((a, b) => order.indexOf(a) - order.indexOf(b));
 }
 const coolSteps = sets => coolPick(sets).map(m => ({ ...COOL_STR[m][0] }));
+// Body map: which muscles the workout has trained so far, front and back. Same 15 muscles as the cool-down
+// (musclesOf). A set counts 1 for the exercise's first muscle, ½ for helpers. Colour by sets: none grey,
+// then orange (up to 1), yellow (up to 2), light green (under 3), green (3 or more, a full machine).
+const BODY = {
+  names: { shoulders: 'Shoulders', chest: 'Chest', biceps: 'Biceps', triceps: 'Triceps', abs: 'Abs', oblique: 'Obliques', hipflex: 'Hip flexors',
+    quads: 'Quads (front thigh)', adductors: 'Inner thighs', upback: 'Upper back', lats: 'Lats', lowback: 'Lower back', glutes: 'Glutes', hams: 'Hamstrings', calves: 'Calves' },
+  // Left half (as seen), mirrored for the right; 'mid' shapes are whole. Points on a 100 × 208 grid, smoothed.
+  FRONT: [
+    ['body', [[45, 23], [55, 23], [56, 35], [44, 35]], 'mid'], ['body', [[18, 79], [25, 79], [24, 94], [21, 106], [16, 106], [15, 93]]],
+    ['body', [[37, 155], [45, 155], [45.5, 172], [43.5, 196], [39, 196], [36, 175]]], ['body', [[38, 195], [44, 195], [45.5, 203], [35, 203]]],
+    ['shoulders', [[34, 35], [27, 36], [21, 43], [20, 55], [25, 57], [30, 48], [35, 40]]], ['chest', [[49.4, 38], [37, 37], [31, 46], [32, 57], [40, 61], [49.4, 59]]],
+    ['biceps', [[20, 57], [26, 58], [28, 67], [25, 79], [19, 79], [17, 68]]], ['oblique', [[42, 62], [33, 59], [32, 72], [35, 90], [42, 98], [42.5, 80]]],
+    ['abs', [[44, 62], [56, 62], [57, 80], [56, 97], [50, 103], [44, 97], [43, 80]], 'mid'], ['hipflex', [[36, 94], [43, 99], [48, 107], [43, 111], [35, 103]]],
+    ['quads', [[34, 104], [43, 112], [46, 116], [46, 138], [44, 155], [37, 156], [33, 140], [32, 120]]], ['adductors', [[48, 109], [49.5, 112], [49.5, 125], [47, 140], [46.6, 116]]],
+  ],
+  BACK: [
+    ['body', [[18, 79], [25, 79], [24, 94], [21, 106], [16, 106], [15, 93]]], ['body', [[38, 187], [44, 187], [43.5, 196], [39, 196]]], ['body', [[38, 195], [44, 195], [45.5, 203], [35, 203]]],
+    ['body', [[45, 23], [55, 23], [55, 30], [45, 30]], 'mid'],
+    ['upback', [[50, 25], [44, 30], [33, 36], [38, 42], [44, 50], [50, 64], [56, 50], [62, 42], [67, 36], [56, 30]], 'mid'],
+    ['shoulders', [[33, 37], [26, 37], [20, 45], [21, 55], [26, 54], [33, 45]]], ['triceps', [[20, 56], [26, 55], [28, 66], [25, 79], [19, 79], [17, 67]]],
+    ['lats', [[38, 44], [32, 46], [30, 56], [32, 68], [40, 80], [47, 83], [48, 70], [44, 56]]], ['oblique', [[31, 70], [39, 83], [43, 97], [36, 97], [32, 85]]],
+    ['lowback', [[44, 85], [50, 83], [56, 85], [57, 98], [50, 102], [43, 98]], 'mid'],
+    ['glutes', [[35, 97], [43, 99], [49.5, 104], [49.5, 121], [42, 125], [35, 121], [32, 108]]], ['hams', [[34, 123], [42, 126], [49, 124], [47, 141], [45, 155], [38, 156], [34, 140]]],
+    ['calves', [[37, 159], [44, 159], [46, 173], [44, 189], [39, 189], [36, 174]]],
+  ],
+  // Closed Catmull-Rom curve through the points.
+  path(pts) {
+    const f = v => Math.round(v * 10) / 10, n = pts.length;
+    let d = `M${pts[0].map(f)}`;
+    for (let i = 0; i < n; i++) {
+      const [a, b, c, e] = [pts[(i - 1 + n) % n], pts[i], pts[(i + 1) % n], pts[(i + 2) % n]];
+      d += `C${f(b[0] + (c[0] - a[0]) / 6)},${f(b[1] + (c[1] - a[1]) / 6)} ${f(c[0] - (e[0] - b[0]) / 6)},${f(c[1] - (e[1] - b[1]) / 6)} ${c.map(f)}`;
+    }
+    return d + 'Z';
+  },
+  sets(sets) { const n = {}; for (const x of sets) musclesOf(String(x.ex)).forEach((m, i) => { n[m] = (n[m] || 0) + (i ? 0.5 : 1); }); return n; },
+  level: d => !d ? 0 : d <= 1 ? 1 : d <= 2 ? 2 : d < 3 ? 3 : 4,
+  svg(parts, n, label) {
+    const sh = (m, pts) => m === 'body' ? `<path d="${this.path(pts)}" fill="var(--mu-body)"/>`
+      : `<path d="${this.path(pts)}" fill="var(--mu-${this.level(n[m])})"><title>${this.names[m]}: ${n[m] ? `${num(n[m])} ${n[m] === 1 ? 'set' : 'sets'}` : 'not trained yet'}</title></path>`;
+    const out = parts.flatMap(([m, pts, mid]) => mid ? [sh(m, pts)] : [sh(m, pts), sh(m, pts.map(([x, y]) => [100 - x, y]).reverse())]);
+    return `<div><svg viewBox="8 0 84 206" aria-hidden="true"><ellipse cx="50" cy="13" rx="8.5" ry="10.5" fill="var(--mu-body)"/>${out.join('')}</svg>${label}</div>`;
+  },
+  html(sets) {
+    const n = this.sets(sets || []), done = Object.keys(n).sort((a, b) => n[b] - n[a] || COOL_TIE.indexOf(a) - COOL_TIE.indexOf(b));
+    const list = done.map(m => `${this.names[m].replace(/ \(.*\)/, '')} ${num(n[m])}`).join(' · ');
+    return `<figure class="bmap" role="img" aria-label="${done.length ? 'Muscles trained, in sets: ' + h(list) : 'No muscles trained yet'}">
+      <div class="bm-figs">${this.svg(this.FRONT, n, 'Front')}${this.svg(this.BACK, n, 'Back')}</div>
+      <figcaption class="bm-txt"><b>Muscles trained</b><span>${done.length ? h(list) + ' sets' : 'Nothing yet. Each set colours the muscles it works.'}</span>
+        <span class="bm-key"><i class="n" style="background:var(--mu-0)"></i>none<span></span>${[1, 2, 3, 4].map(l => `<i style="background:var(--mu-${l})"></i>`).join('')}<span>1 → 3+ sets</span></span></figcaption></figure>`;
+  },
+};
 // Sets the cool-down is built from: the workout open today, else today's last one. None: null.
 function coolSets() {
   const cur = typeof SS !== 'undefined' && SS.S && SS.S.date === TODAY() && SS.S.sets.length ? SS.S.sets : null;
@@ -3111,7 +3178,7 @@ const SS = {
             ${grid ? '' : '<button class="linkbtn" data-act="skip-set">Skip set</button>'}
             ${(grid ? today : S.sets).length ? '<button class="linkbtn" data-act="undo-set">Delete last set</button>' : ''}</div>
         </div>
-      </article>`;
+      </article>${grid ? '' : BODY.html(S.sets)}`;
   },
   vExtra() {
     const pl = this.S.place, ex = extrasOf(pl, this.S.plan);
@@ -3157,6 +3224,7 @@ const SS = {
       <div class="eyebrow ok">✓ Saved</div><h2 class="h2">Workout done</h2>
       <div class="sub">${mins} min · ${plural(S.sets.length, 'set', 'sets')} · ${amount}${S.cooled ? ' · cool-down ✓' : ''}${S.grid && worthModel(S).worth > 1 ? ' · <b>counts as 1.5 workouts</b>' : ''}</div>
       <ul class="sumlist">${Object.entries(by).map(([ex, sets]) => `<li><span>${h(M[ex].name)}</span><span>${setsText(sets)}</span></li>`).join('') || '<li><span>No sets logged</span><span></span></li>'}</ul>
+      ${S.sets.length ? BODY.html(S.sets) : ''}
       <div class="note">Next time: ${home ? 'Home' : 'plan'} ${S.plan === 'A' ? 'B' : 'A'}, with a rest day in between.</div>
       <button class="btn primary big" data-act="ss-close">Close</button>
     </section>${S.cooled ? this.vMoreStretch() : ''}`;
@@ -3321,7 +3389,7 @@ const SS = {
     return `${this.restBanner('the next machine')}
       <div class="gr-head"><div class="eyebrow">Today · Plan ${S.plan}${S.test ? ' · Test week' : ''}</div><div class="chips">${chips}</div>
         <div class="sub">Outlined = planned today. 3 sets on one machine, then the next. Any machine of the same colour counts.</div>
-        ${open.length ? `<div class="legs-first">Legs first: ${h(open.map(t => M[t.id].name).join(', '))}</div>` : ''}${this.worthBar()}</div>
+        ${open.length ? `<div class="legs-first">Legs first: ${h(open.map(t => M[t.id].name).join(', '))}</div>` : ''}${this.worthBar()}${BODY.html(S.sets)}</div>
       <div class="grid" id="grid">${top.map(t => this.tile(t, clearing.has(t.id))).join('')}
         ${low.length ? `<div class="tdiv">Done for today · tap one for an extra set</div>${low.map(t => this.tile(t)).join('')}` : ''}
         <button class="tile other" data-act="gr-other">${ICON.camera}<span>Other machine</span></button></div>
